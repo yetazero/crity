@@ -21,7 +21,7 @@ val hytaleApi: Any = if (hytaleServerJar.isPresent) {
     require(jar.isFile) { "Hytale server JAR does not exist: $jar" }
     files(jar)
 } else {
-    "com.hypixel.hytale:Server:0.8.0-pre.5"
+    "com.hypixel.hytale:Server:0.8.0-pre.7"
 }
 
 dependencies {
@@ -45,17 +45,34 @@ tasks.jar {
     from({ configurations.runtimeClasspath.get().filter { it.isFile }.map { zipTree(it) } })
 }
 
-val checkCombat = tasks.register<JavaExec>("checkCombat") {
+val checks = tasks.register<JavaExec>("checks") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass.set("com.yetazero.crity.CombatDisplayCheckKt")
+    mainClass.set("com.yetazero.crity.ChecksKt")
     jvmArgs("-ea", "--enable-native-access=ALL-UNNAMED")
 }
 
-tasks.check {
-    dependsOn(checkCombat)
+tasks.register<JavaExec>("cover") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.yetazero.crity.CoverPicturesKt")
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true")
+    args(providers.gradleProperty("hytaleFonts").getOrElse(""), layout.buildDirectory.dir("cover").get().asFile.path)
 }
 
+val serverCheck: SourceSet = sourceSets.create("serverCheck") {
+    compileClasspath += sourceSets.main.get().output + configurations.compileClasspath.get()
+}
+
+tasks.register<Jar>("serverCheckJar") {
+    archiveFileName.set("CrityServerCheck.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("serverCheck"))
+    from(serverCheck.output)
+}
+
+tasks.check {
+    dependsOn(checks)
+}
 
 tasks.test {
     failOnNoDiscoveredTests.set(false)

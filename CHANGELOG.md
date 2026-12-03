@@ -1,5 +1,34 @@
 # Changelog
 
+## 4.0.0 — Rewrite
+
+Hytale 0.8.0-PRE7 · [Download](https://github.com/yetazero/crity/releases/tag/Crity0.8.0-PRE7)
+
+Crity is rewritten from the ground up on the server's own mechanisms: settings are saved with each player and in the
+server's config, every part runs on game ticks instead of its own timers, and every text is translated.
+
+### Added
+
+- **Eight languages:** English, Español, Français, Português (Brasil), Русский, Türkçe, Українська and 中文, following each player's game language.
+- **Aim panel** for bows and other ranged weapons: distance, charge, the angle that hits and which way to turn, worked out from the game's own projectile physics, with a dotted arc of the shot and the blast reach of bombs. It mirrors to any side of the screen.
+- **Zoom:** crouch twice quickly and hold to zoom in smoothly; let go to come back.
+- **Heal numbers:** "+N" above every player and creature that heals.
+- **Server rules:** for each of some thirty parts, admins choose who decides it: the players, the server look, or nobody as it is off. A Server page only admins see, and `/crity feature`.
+- **Styles:** ready-made styles, including **Yeta**, the default look on a new server. Admins pin featured looks to the top and limit how many looks are shared, how many per player and how often.
+- **Colour pickers** next to every colour field.
+- **`/crity status`** checks that every part of Crity works; a failing part switches itself off and the rest keeps working.
+
+### Changed
+
+- Hit strength is measured within each attack of a weapon: quick swings, charged swings and abilities each have their own scale, so a weak and a strong hit of the same attack look different.
+- Damage and heal numbers are whole numbers, as the game deals them.
+- The settings panel follows the game's own menus and shows a live preview on every tab.
+
+### Updating
+
+Stop your world or server and replace the old Crity JAR with `Crity-4.0.0.jar`. Crity 3 settings are picked up the first
+time each player joins. Servers keep their own default look; press **Reset** on the Server page to take Yeta.
+
 ## 3.4.3 — Hytale 0.8.0-PRE5 compatibility
 
 Hytale 0.8.0-PRE5 · [Download](https://github.com/yetazero/crity/releases/tag/Crity0.8.0-PRE5)

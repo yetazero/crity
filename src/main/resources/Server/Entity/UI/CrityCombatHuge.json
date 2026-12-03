@@ -1,0 +1,47 @@
+{
+  "Type": "CombatText",
+  "HitboxOffset": {
+    "X": 0,
+    "Y": -110
+  },
+  "RandomPositionOffsetRange": {
+    "X": {
+      "Min": 40,
+      "Max": 110
+    },
+    "Y": {
+      "Min": 15,
+      "Max": 45
+    }
+  },
+  "ViewportMargin": 140,
+  "Duration": 1.1,
+  "HitAngleModifierStrength": 2.2,
+  "FontSize": 96,
+  "TextColor": "#ffffff",
+  "AnimationEvents": [
+    {
+      "Type": "Scale",
+      "StartAt": 0,
+      "EndAt": 0.2,
+      "StartScale": 1.0,
+      "EndScale": 0.75
+    },
+    {
+      "Type": "Position",
+      "StartAt": 0.15,
+      "EndAt": 1.0,
+      "PositionOffset": {
+        "X": 0,
+        "Y": -120
+      }
+    },
+    {
+      "Type": "Opacity",
+      "StartAt": 0.65,
+      "EndAt": 1.0,
+      "StartOpacity": 1.0,
+      "EndOpacity": 0
+    }
+  ]
+}

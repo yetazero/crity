@@ -1,227 +1,173 @@
-# Crity configuration reference
+# Crity configuration
 
-Settings, commands, and customization examples for Crity 3.4.3 on Hytale 0.8.0-PRE5.
+## Where settings live
+
+- **Your look** is saved on your player, together with the rest of your player data. It follows you to every world of
+  the server. Until you save anything you use the server defaults, so a new default reaches you automatically.
+- **Server defaults and shared looks** are in the plugin config `mods/yetazero_Crity/Crity.json` (`Defaults` and
+  `Shared`). An admin sets the defaults in game with `/crity defaults` or the Server section of the panel; editing the
+  file by hand also works while the server is stopped. Values out of range are brought back into range when the file is read.
+- **A new server** starts with the ready-made *Yeta* style as its defaults; *Defaults* while editing the server look goes
+  back to it.
+- **Shared looks are limited**: how many the whole server holds (default 50, up to 1000), how many one player may share
+  (default 3; 0 leaves sharing to admins) and the seconds a player waits between two shares (default 30). Admins set
+  them on the Styles tab under the shared looks, or as `MostShared`, `MostPerPlayer` and `ShareWaitSeconds` in the file.
+  A lower limit only stops new shares; looks already shared stay. Admins are not limited, can remove any shared look
+  with `/crity unshare <name>`, and can switch sharing off for everyone on the Server page.
+- **Featured looks**: an admin marks a shared look with *Featured* on the Styles tab; featured looks are listed first
+  and marked as featured. Pressing it again takes the mark off.
+- **Crity 3** kept settings in `crity_players.json`. Crity 4 reads a player's old entry the first time that player joins
+  and stores it on the player; the old file is never changed.
 
 ## Settings panel
 
-Run `/crity` to open the native Hytale settings window. `/crity help` lists the existing text commands. The panel uses the game's decorated window, buttons, hex text fields with a live color swatch, number fields, sliders and dropdowns.
+`/crity` opens the panel. Sections are on the left, settings in the middle, a preview on the right. A setting appears
+only where it means something (glow thickness only for the glow, segments only for the segmented bar, and so on). Changes
+stay in the panel until **Save changes**; **Reload saved** drops them, **Defaults** fills in the server defaults.
 
-- **Damage:** display modes, fallback color/text, decimal places, random spread and animation asset. **Show critical text** hides the `critical` rule's text without deleting its custom format or color.
-- **Color rules:** select a rule, type any `#RRGGBB` color into its field (a swatch next to it previews the color live), edit its text, enable/disable it, set damage/cause/weapon conditions, and move it up/down. Add a named rule or leave the ID empty for an automatic name. Minimum and maximum damage use text inputs with server-side numeric validation and support scientific notation. An empty minimum means zero; an empty maximum means unlimited. An empty cause/weapon matches everything.
-- **Health HUD:** all positions, sizes, fonts, formats, colors, opacity and trail timings.
-- **Reticle:** edit separate melee and ranged profiles with two dedicated reticle previews. Choose a shape and customize its geometry, center marker, colors, outline and position.
-- **Highlight:** enable glow or diagnostic bounds, change color/brightness/thickness and bounds limits.
+The preview's training dummy takes three hits in a row: a plain one, a strong one and a critical one. It shows your
+damage numbers and your health bar. The glow is not drawn there: it is a model effect the game animates on the
+creature itself, so hit something to see it. The aim preview shows the tapes at their real size (smaller only when they
+would not fit), your reticle and, with the shot arc on, the arc landing on the dummy.
 
-The preview pane follows the selected tab. **Reticle** shows separate melee and ranged designs without a target portrait; scroll to see the second preview. The other tabs show a static game portrait, a damage sample, the health HUD sample, rule colors and current modes. Change the sample amount, ratio, cause or weapon to try your rules. Floating-text motion and target glow are visible during combat.
+## Damage numbers
 
-**Place HUD**, in the **Health HUD** tab, opens a full-screen sample at its actual size. Choose one of nine screen anchors, adjust horizontal/vertical sliders or type precise offsets, and use direction buttons for 1/8/32-unit nudges. **Move controls** switches the control panel between the top and bottom. **Back to settings** keeps the draft. Placement uses native controls, not mouse dragging of the bar.
+- **Damage numbers:** Crity, the game's own, or hidden.
+- **Animation:** Burst, Small burst, Rise or Huge.
+- **Color** and **Text** are used when no color rule matches. Text understands `{amount}` and `{cause}`.
+- **Random spread** throws numbers in random directions between *Spread from* and *Spread to* (degrees) instead of the
+  direction of the hit.
+- **Merge hits** adds quick hits on one target into a growing total (12, 47, 103) instead of a pile of small numbers.
+  *Total only* shows just the total; *Hits and total* shows every hit and the total next to them. Hits closer together
+  than *Merge window* go into the same total, and the total is sent at most once per window. The total takes the color
+  rule of its strongest hit, or a fixed *Total color*; it has its own *Total text* (`{amount}`) and *Total position*: 0 is above the target, negative to the left, positive
+  to the right. The game shows floating numbers of one entity with a single animation, so the total can move sideways
+  but not up or down.
 
-**Save changes** applies and persists the draft. **Defaults** resets its appearance to server defaults. **Reload saved** replaces the draft with current active settings. **Close** or Escape discards unsaved edits. Opening the panel and moving sliders do not write configuration files. If settings changed elsewhere while the panel was open, saving asks you to reload instead of silently overwriting them.
+## Color rules
 
-## Custom reticles
+Rules are checked from the top; the first rule that matches decides the color and the text. A rule matches when the hit
+is at least *From damage ratio* strong, its amount is between
+*From damage* and *Up to damage* (empty means no limit), and, if set, the damage cause and the start of the weapon ID
+match. The four default rules are critical, high, medium and low. *Critical hit label* shows or hides the text of the
+rule named `critical`.
 
-Open **Reticle**, enable **Custom reticle**, then choose **Melee profile** or **Ranged profile**. Each profile has its own complete set of controls. The right pane contains only the two reticle previews; scroll to see the full second preview. They show your draft without requiring a weapon or target. Choose **Save changes** to apply your designs.
+The damage ratio says how strong a hit is among the hits of the same attack. The hits of the held weapon are read from
+the weapon itself and split into groups: the auto-attack combo, the charged attacks, each signature ability and
+projectile hits. A backstab counts with the attack it comes from. Within its group, the weakest hit is 0, the strongest
+1 and the hits between are spaced evenly; a hit with a random spread also moves within its own place. Mithril daggers:
+auto-attacks 12, 15, 25 get 0, 0.5, 1; the dash 61 from the front gets 0 and 92 from behind 1. A group with one fixed
+hit gives 0.5. Armor and resistances of the target do not change the ratio.
 
-**Profile selection** offers `AUTO`, `MELEE` and `RANGED`. AUTO uses the game's primary attack `Ranged` tag to select the ranged profile; other items and empty hands use melee. The other choices lock a profile, which is useful with weapons from other mods. Turning off **Use custom profile** restores the game reticle for that profile. Turning off **Custom reticle** restores the game reticle completely.
+The game rounds damage to whole numbers before it is dealt, so Crity shows every number whole: damage, heals and health.
 
-Choose from 16 shapes: dot, cross, plus, T cross, diagonal cross, ring, double ring, ring with cross, diamond, diamond with cross, square, brackets, chevron, triangle, hexagon and star. Outlines are continuous and antialiased. The optional center marker has its own color, opacity, size and shape: dot, square, diamond or ring.
+## Health bar
 
-The paths below begin with `reticle.melee.` or `reticle.ranged.`. Both profiles support every setting independently.
+Shows the health of what you hit last for *Visible for* milliseconds. **Place on screen** opens the bar at its real size
+with arrows and offsets; offsets count from the chosen screen edge. The *Damage trail* is a second bar that follows the
+health down after *Trail delay*.
 
-| Setting | Purpose | Range / choices |
-| --- | --- | --- |
-| `enabled` | Use this custom profile | true / false |
-| `shape` | Main shape | 16 shapes listed above |
-| `color` | Main shape color | Any HEX color |
-| `outlineColor` | Outline color | Any HEX color |
-| `centerColor` | Center marker color | Any HEX color |
-| `size` | Radius for closed shapes and chevrons; diameter for dot | 4–40 |
-| `armLength` | Cross arm length or bracket corner length | 2–32 |
-| `gap` | Cross center gap or spacing between double rings | 0–24 |
-| `thickness` | Main line thickness | 1–8 |
-| `outlineWidth` | Outline thickness; zero removes it | 0–4 |
-| `roundEnds` | Rounded ends on open lines | true / false |
-| `showCenter` | Show the independent center marker | true / false |
-| `centerShape` | Center marker shape | DOT / SQUARE / DIAMOND / RING |
-| `centerSize` | Center marker diameter | 1–12 |
-| `opacity` | Main shape opacity | 0–1 |
-| `outlineOpacity` | Outline opacity, multiplied by its shape opacity | 0–1 |
-| `centerOpacity` | Center marker opacity | 0–1 |
-| `rotation` | Main shape rotation in degrees | 0–359 |
-| `stretchX` / `stretchY` | Main shape proportions, in percent | 50–150 |
-| `offsetX` / `offsetY` | Move the entire reticle from screen center | −24–24 |
+*Target name* shows the name of the creature or player above the bar. *Effects on the target* shows icons below it for
+what is on the target: burning, poison, bleeding, stun, root, freeze, slow, vulnerable, immune, regeneration, stamina,
+mana, and a generic buff or debuff icon for other effects the game shows an icon for. *Seconds left* puts the remaining
+time under each icon, and each kind of effect can be hidden on its own. The game's internal effects (hit reactions,
+dodges) stay hidden.
 
-Geometry controls apply to the shapes they describe: arm length affects crosses and brackets, while size affects closed shapes, dots and chevrons. The independent center marker stays aligned with the aim point unless you change the reticle offsets. Use zero offsets for a centered aim marker. The chevron tip stays at the aim point as its size and rotation change.
+## Target highlight
 
-Examples:
+- **Glow on your target:** your last target glows in your color for *Highlight time*, the way the game makes a charged
+  bow glow. Only you see it. The glow stays on through the creature's own effects (the red flash of each hit, a burn).
+- **Bounding boxes:** a box around your last target for *Highlight time*, or around every entity near you (within *Box
+  distance*, at most *Most boxes*). *Filled boxes* fills them with the color as well. The boxes show the game's broad
+  bounds, not a promise that an attack will land.
 
-```text
-/crity set reticle.enabled true
-/crity set reticle.melee.shape chevron
-/crity set reticle.melee.color ffd080
-/crity set reticle.ranged.shape ring_cross
-/crity set reticle.ranged.thickness 2
-/crity set reticle.ranged.centerColor 80ffff
-```
+## Reticle
 
-Profiles are saved per player and included in exported appearances. Existing reticle colors and center preferences are migrated automatically. Other combat and HUD settings are preserved. Static geometry is cached, and the HUD only updates when the active design changes. Compatibility checks for weapon selection and the HUD are separate; `/crity diagnostics` reports integration failures.
+*Replace the game's reticle* turns Crity's reticle on. *Design in game* picks the melee design, the ranged design, or
+chooses by weapon (bows and guns use the ranged design). Each design can be switched off on its own, which brings back
+the game's reticle for that kind of weapon.
 
-## Quick start
+*When aiming at a target* changes the reticle while it points at anything with health within reach: creatures, players
+or things from other mods, as long as no block is in the way. *Light up in a color* keeps the design and paints it in
+*Target color*; *Own design* switches to a separate design, edited with the **On target** button. With *Reach from the
+weapon* a melee weapon lights the reticle exactly when the first swing of its primary attack would hit the target:
+Crity runs the weapon's own hit area the way the game does when you swing. Otherwise, and for weapons without one, a
+straight line of *Melee reach* is used. *Ranged reach* is used for bows and other ranged weapons.
+Only solid blocks count as being in the way.
 
-```text
-/crity color critical ff55aa
-/crity color all 33ccff
-/crity set hud.position right
-/crity set hud.x 24
-/crity set hud.y 0
-/crity set hud.style slim
-/crity set hud.color 33ccff
-/crity preview
-```
+## Aim
 
-Colors accept `RRGGBB` or `#RRGGBB` in commands; use `#RRGGBB` in JSON. A floating label has one color, as supported by the game protocol. Its prefix and number cannot have separate colors within one label.
+For bows and other ranged weapons Crity shows two angle tapes beside the reticle, with no background so they keep the
+screen clear: a vertical one for the elevation (left or right of the reticle) and a horizontal compass (above or below
+it) marked with the directions. Each can be switched on its own, and their length and distance from the reticle are yours.
+Crity reads every weapon from its own attack, the way the game does, so modded weapons built from the game's
+interactions work as well. A weapon's special attack that spends built-up signature charges is left out, since the
+plain attack is what fires until the charges are full; `/crity weapons` (admins) lists in the server log how each weapon is read.
 
-## Commands
+Crity flies the projectile the weapon would fire with the game's own physics (the same spawn offset and angle, gravity,
+air drag, and in the world the game's own collisions with blocks, water and creatures, bounces and rolling) at the
+charge you hold now, or at full charge before you draw. For the target closest to the way you
+face (only the direction counts, so it stays picked while you raise the bow high), each tape fills the zones of angles
+that land the shot on it in the *Zone color*: on the vertical tape the flat and the lobbed shot (aimed at the middle of
+the target, or at the part of it the shot can reach), on the compass the headings that land it at the elevation you aim
+at now. A path that meets a solid block first does not count. Each tape is a ruler drawn in white on a dark rim, so it
+stays sharp over snow and night alike; a zone has solid edges, and the bold marker on each tape is where you aim now:
+while there is a zone, the scale holds still and the marker moves as you aim; inside the zones on both tapes, the
+shot lands. With no target the marker stays in the middle and the scale moves under it. The shot as it would fly now is also tested
+against every creature and player in front of you, and the Crity reticle lights up whenever it would land on one.
 
-| Command | Effect |
-| --- | --- |
-| `/crity` | Open your settings panel |
-| `/crity help` | Modes and command help |
-| `/crity damage on\|default\|off` | Custom text, game text/colors, or hidden text |
-| `/crity health on\|default\|off` | Custom HUD, entity health bar, or hidden health |
-| `/crity highlight on\|off` | Enable/disable target glow |
-| `/crity hitboxes on\|off` | Enable/disable the selected glow or diagnostic bounds mode |
-| `/crity settings` | List all appearance values and rules in priority order |
-| `/crity set <path> <value>` | Change an appearance setting |
-| `/crity color <rule-id\|all> <hex>` | Recolor one rule or all damage |
-| `/crity rule <id> <field> <value>` | Edit a rule |
-| `/crity rule-add <id>` | Insert a new catch-all rule at highest priority |
-| `/crity rule-remove <id>` | Remove a rule |
-| `/crity rule-move <id> <position>` | Move a rule; position 1 has highest priority |
-| `/crity preview` | Show a sample HUD without combat; requires health mode on |
-| `/crity reset` | Reset your appearance to server defaults; keep display modes |
-| `/crity export <name>` | Save your current appearance under a shared name |
-| `/crity import <name>` | Replace your appearance with a previously exported one |
-| `/crity exports` | List available exported appearances |
-| `/crity debug on\|off` | Enable/disable damage diagnostics for this session |
-| `/crity reload` | Reload config; requires `crity.admin` permission or console |
-| `/crity diagnostics` | Report which Crity features are active and why any are not, for bug reports |
+*Shot arc* is a separate option, on its own or with the tapes: it draws in the world, for you only, a thin see-through
+line of the shot at the current charge from the weapon to where it lands (in the zone color when it lands on a creature
+or player), with a small mark there and, for bombs and other projectiles that hit an area, a sphere showing how far
+it reaches, read from the projectile itself (a creature counts when it stands inside it, and for an explosion, when
+no wall is in between). `/crity aim` (admins) writes to the server log what the aim sees for
+you, zones included.
 
-Text values can contain spaces. Appearance changes update a visible HUD immediately; damage changes apply on the next hit. Preferences belong to the player running the command.
+## Server rules
 
-## Sharing an appearance
+Admins (`crity.admin`; server operators have it) decide, for each part of Crity, who sets it:
 
-`/crity export <name>` writes your current saved appearance (colors, rules, HUD, highlight and reticles - not your damage/health display modes) to a server-wide `crity_exports/<name>.json` file; names are 1-32 letters, digits, `_` or `-` and are shared across all players, so pick something distinctive if you don't want to overwrite someone else's. `/crity import <name>` reads it back through the exact same strict validation as the main config file, applies it, and saves - a corrupt or hand-edited export is rejected with an error and changes nothing. `/crity exports` lists what is available. This is the way to carry a look between characters or servers, or to hand someone else your color scheme.
+- **Players**: every player sets it in their own look (the default).
+- **Server**: every player sees it as the server look (the defaults) has it, whatever they saved, shared or typed. The
+  rule is applied each time Crity reads a player's look, so no command or panel event gets around it; the panel shows
+  the part as one row, "set by the server".
+- **Off**: it behaves as if every player had turned it off; damage numbers and the health bar fall back to the game's
+  own. A tab whose main part is off shows a lock and a note instead of its settings.
 
-## Damage settings
+The rules are kept in `Crity.json` (`DisabledFeatures` and `LockedFeatures`, comma-separated lists). In game they are
+set on the **Server** page of the panel, behind a button above "Your look" that only admins see: a list of every part
+under its section, each with *Players*, *Server* and *Off*; the row of a section, or of all of Crity, sets every part
+under it, and shows a choice only when they all agree. The same page edits the **server look**: the panel then shows
+and saves the server look instead of your own, free of the rules, and DEFAULTS loads Crity's own look. The page asks the
+permissions again on every event, so a player who sends the admin events by hand changes nothing.
 
-| Path | Values |
-| --- | --- |
-| `damage.showCriticalLabel` | true/false; hide the critical rule label while preserving its format |
-| `damage.color` | Fallback color when no rule matches |
-| `damage.format` | Fallback text, supports `{amount}` and `{cause}` |
-| `damage.decimals` | 0, 1, or 2; zero decimals floors the number |
-| `damage.randomAngle` | true/false; false preserves the hit angle |
-| `damage.minAngle`, `damage.maxAngle` | Ordered signed angles within -180..180; default -75..75 |
-| `damage.template` | `CrityCombat`, `CrityCombatSmall`, `CrityCombatRise`, or a custom CombatText asset id |
+By command: `/crity features` lists the rules, `/crity feature <name> <players|server|off>` sets one, where the name is
+a part, a section as `section.<name>`, or `all`. Parts that are only looks (where the bar sits, the aim zone color and
+range) cannot be switched off, and parts without settings (styles, sharing) cannot be set by the server.
 
-Rules are evaluated from top to bottom. Disabled rules are skipped. The first match supplies **both** color and format. Each rule has `id`, `enabled`, `color`, `minPercent`, `minAmount`, `maxAmount`, `cause`, `weaponPrefix`, and `format`. Filters must all match. Damage bounds are inclusive. Cause matches an exact asset id, ignoring case; weaponPrefix matches the item held by the attacker, ignoring case. An empty filter matches everything; use `-` in commands to clear a filter. Up to 64 unique rules are supported.
+| Section | Parts |
+|---|---|
+| `damage` | `damagenumbers`, `criticallabel`, `damagespread`, `mergehits`, `colorrules` |
+| `heal` | `healnumbers` |
+| `health` | `healthbar`, `barplacement`, `bartext`, `damagetrail`, `barheal`, `targetname`, `targeteffects`, `effecttimers` |
+| `highlight` | `highlight`, `glow`, `boxes`, `nearbyboxes`, `ownbox` |
+| `reticle` | `reticle`, `rangedreticle`, `targetreticle` |
+| `aim` | `aim` (the angle tapes), `aimvertical`, `aimhorizontal`, `shotarc`, `aimzone` |
+| `zoom` | `zoom` |
+| `styles` | `presets`, `sharing` |
 
-The default rules are `critical` (>= 0.80), `high` (>= 0.55), `medium` (>= 0.25), and `low` (catch-all). The default catch-all means the fallback color/format only takes effect if that rule is removed or restricted. Use `/crity color all ...` to recolor everything.
+## Status and safety
 
-```text
-/crity rule-add fire
-/crity rule fire cause Fire
-/crity color fire ff8800
-/crity rule fire format FIRE {amount}
-/crity rule critical minPercent 0.9
-/crity rule critical format BIG HIT {amount}
-/crity set damage.template CrityCombatSmall
-```
+`/crity status` (admins) tells whether every part of Crity works: each module with its error count and the last error,
+game assets Crity needs that are missing, whether the game's own damage numbers came back, and how much Crity keeps in
+memory. `/crity status clear` resets the error counts. The Server page shows the same summary.
 
-`minPercent` uses Crity's weapon damage-range estimate, not an authoritative engine critical-hit flag. The current held item may differ from a projectile's launch weapon. Cause-specific rules are preferable for abilities. Separate real damage events remain separate labels.
+A part that fails is counted and logged (the first time, then every 1000th) and the rest of Crity keeps working. A player
+can send the settings page at most about 30 events a second, and texts longer than 256 characters are refused. Nearby
+bounding boxes are capped at 64 boxes within 64 blocks.
 
-Font size, duration and motion curves of floating text live in CombatText asset templates. Add a uniquely named template through an asset pack, then select its id. Missing or non-CombatText templates fall back to CrityCombat and then CombatText. CrityCombatRise removes horizontal scatter. Template assets are shared server assets; colors and template selection are per player.
+## Compatibility
 
-## HUD settings
-
-| Path | Values |
-| --- | --- |
-| `hud.position` | top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right |
-| `hud.x`, `hud.y` | -4096..4096 UI units |
-| `hud.style` | classic, slim, text, bracket, segmented |
-| `hud.orientation` | horizontal, vertical |
-| `hud.invert` | true/false; fills toward the opposite edge (right instead of left; top instead of bottom) |
-| `hud.width` | 80..1200; the bar's length along its growth axis, in both orientations |
-| `hud.barHeight` | 2..100; slim limits the bar to 8; the bar's thickness across its growth axis |
-| `hud.padding` | 0..32; classic only |
-| `hud.fontSize` | 8..48 |
-| `hud.segments` | 2..40; segmented only |
-| `hud.color`, `hud.trailColor` | Health and trailing damage colors |
-| `hud.backgroundColor`, `hud.trackColor`, `hud.textColor` | Panel, empty track and text colors |
-| `hud.opacity` | 0..1; classic panel opacity |
-| `hud.showText`, `hud.showTrail` | true/false; text style always shows text |
-| `hud.format` | `{current}`, `{max}`, `{percent}` (includes the % sign) |
-| `hud.durationMs` | 500..60000 |
-| `hud.trailDelayMs` | 0..10000 |
-| `hud.trailSmoothing` | 0.01..1; larger values drain the trail faster |
-
-At screen edges, positive offsets move inward. At horizontal/vertical center, positive offsets move right/down. Positions remain anchored when resolution changes. Offsets and dimensions use the game's UI coordinate scale. Large offsets can put the HUD offscreen; `/crity reset` restores it. Position changes keep existing offsets; for a vertically centered HUD, set `hud.y` to 0. Text and slim styles omit the outer panel.
-
-**Bar styles.** `classic` shows a full background panel behind the bar, with text overlaid. `slim` and `bracket` drop the panel and stack the text above a bare bar; `bracket` additionally draws a thin accent frame in the health color around the bar. `segmented` replaces the smooth bar with `hud.segments` fixed blocks that light up one at a time as health rises, with damage trail (if enabled) shown as a transitional block color. `text` shows only the health text, no bar at all.
-
-**Orientation and invert.** `hud.orientation vertical` turns any style into a vertical bar that fills/drains top-to-bottom instead of left-to-right; `hud.width`/`hud.barHeight` keep the same meaning (bar length and thickness) in both orientations, so switching orientation does not require re-tuning size. By default a horizontal bar drains toward the right (stays pinned to the left edge) and a vertical bar drains downward (stays pinned to the bottom edge, like a thermometer); `hud.invert true` flips that to drain toward the left, or upward, instead. Use **Place HUD** to preview any combination at its actual on-screen size before saving.
-
-```text
-/crity set hud.style bracket
-/crity set hud.orientation vertical
-/crity set hud.invert true
-/crity set hud.style segmented
-/crity set hud.segments 8
-```
-
-## Target highlight and diagnostic bounds
-
-`/crity highlight on` enables a native model glow on your last successfully damaged target. Each hit refreshes it for `hud.durationMs`, even if the HUD is disabled. Switching targets removes your previous highlight. Turning it off, losing visibility, disconnecting or reaching the deadline removes it. The client also receives a finite effect lifetime. This is visual feedback for a confirmed hit; it does not promise that the next attack will land or change collision/damage rules.
-
-The highlight is visible only to the attacking player. It uses Hytale's native colored glow effect and does not change the target's stats.
-
-```text
-/crity highlight on
-/crity set hitboxes.color 66ddff
-/crity set hitboxes.thickness 0.3
-/crity set hitboxes.opacity 0.7
-/crity set hud.durationMs 5000
-/crity highlight off
-```
-
-The existing `hitboxes` configuration section is retained for compatibility. Old enabled configs select `GLOW` automatically when no mode is present. `/crity hitboxes on|off` toggles the currently selected mode; `/crity highlight on|off` selects `GLOW` explicitly. Color and thickness changes apply on the next hit.
-
-| Path | Values |
-| --- | --- |
-| `hitboxes.enabled` | true/false; off by default |
-| `hitboxes.mode` | `GLOW` (default), `BOUNDS` |
-| `hitboxes.color` | #RRGGBB, per player |
-| `hitboxes.opacity` | 0.1..1; glow brightness or bounds opacity; never entity transparency |
-| `hitboxes.thickness` | 0.05..2; native glow highlight thickness |
-| `hitboxes.range` | 4..128 blocks; BOUNDS only |
-| `hitboxes.maxEntities` | 1..512; BOUNDS only |
-| `hitboxes.showSelf` | true/false; BOUNDS only |
-
-For diagnostic wireframes, use `/crity set hitboxes.mode bounds` then `/crity hitboxes on`. This displays the engine's current broad bounding boxes for nearby tracked entities. A box is not a guarantee of a successful hit: attack shape, range, timing and client/server interpolation still apply. Each wireframe expires within 100 ms. The mod never clears other debug overlays. Use `/crity highlight on` to return to glow mode.
-
-## Configuration and migration
-
-`crity_players.json` remains in the server working directory. Schema 2 has `schemaVersion`, `defaults` (damage, hud and hitbox appearance), and `players` keyed by UUID. Each player entry has `damage`, `health`, and `visual`. Enum values in JSON use uppercase names, such as `TOP_RIGHT`.
-
-Existing 2.9.x player modes are retained. On the first save, the old file is copied to `crity_players.json.v1.bak`, then replaced atomically where supported. The backup is never overwritten. Invalid configs and unsupported schema versions leave the current settings active and disable saving until a successful `/crity reload`; the original file is preserved. Debug mode is not persisted.
-
-Missing appearance fields inherit server defaults. New players start with server defaults. Saved players have a complete appearance snapshot; use `/crity reset` to adopt changed server defaults. Use `/crity reload` after editing the file and before changing settings in game. Unknown visual keys are rejected to catch typos.
-
-## Compatibility and troubleshooting
-
-Crity attempts to start on newer Hytale versions and handles integration failures per feature. When a guarded feature encounters an incompatible API, it is disabled and its error is logged while other compatible features remain available. A game update may still require a new Crity release.
-
-Run `/crity diagnostics` to see which features are active and why any have been disabled. If the settings panel is unavailable, use `/crity help` for text commands.
-
-When [reporting a problem](https://github.com/yetazero/crity/issues), include your Crity and Hytale versions, steps to reproduce it, and the diagnostics output or relevant `[Crity][diagnostic]` server log lines. For display problems, include a screenshot and your UI scale.
+Crity takes the place of the game's damage-number system (`DamageSystems.EntityUIEvents`) and gives it back when the
+plugin stops. If another mod already removed that system, Crity leaves it alone; `/crity status` says when the game's
+numbers came back. Another mod that replaces the same system will conflict with Crity.

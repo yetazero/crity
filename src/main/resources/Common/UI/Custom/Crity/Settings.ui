@@ -1,147 +1,435 @@
 $C = "../Common.ui";
 
+@Accent = #e9d8ab;
+@Caption = #96a9be;
+@Muted = #6f8197;
+
+@NavStyle = (
+  Default: (
+    LabelStyle: (FontSize: 14, TextColor: #b7cedd, RenderUppercase: true, RenderBold: true, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11)
+  ),
+  Hovered: (
+    LabelStyle: (FontSize: 14, TextColor: #ffffff, RenderUppercase: true, RenderBold: true, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11),
+    Background: $C.@ColorSimpleButtonBackground
+  ),
+  Pressed: (
+    LabelStyle: (FontSize: 14, TextColor: #e9d8ab, RenderUppercase: true, RenderBold: true, VerticalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 11),
+    Background: $C.@ColorSimpleButtonBackground
+  )
+);
+@Heading = LabelStyle(FontSize: 12, TextColor: @Muted, RenderUppercase: true, RenderBold: true, VerticalAlignment: Center);
+
 $C.@PageOverlay #Overlay {}
 $C.@DecoratedContainer #Window {
-  Anchor: (Width: 1100, Height: 720);
+  Anchor: (Width: 1180, Height: 740);
   #Title {
-    $C.@Title { @Text = "CRITY"; }
+    Group {
+      LayoutMode: Center;
+      Anchor: (Full: 0);
+      $C.@Title { @Text = "CRITY"; }
+    }
   }
   #Content {
     LayoutMode: Top;
     Group {
-      LayoutMode: Left;
-      Anchor: (Height: 48, Bottom: 8);
-      $C.@SecondaryTextButton #DamageTab { @Anchor = Anchor(Width: 145, Right: 6); Text: "Damage"; }
-      $C.@SecondaryTextButton #RulesTab { @Anchor = Anchor(Width: 145, Right: 6); Text: "Color rules"; }
-      $C.@SecondaryTextButton #HudTab { @Anchor = Anchor(Width: 145, Right: 6); Text: "Health HUD"; }
-      $C.@SecondaryTextButton #HighlightTab { @Anchor = Anchor(Width: 145, Right: 6); Text: "Highlight"; }
-      $C.@SecondaryTextButton #ReticleTab { @Anchor = Anchor(Width: 145, Right: 6); Text: "Reticle"; }
-    }
-    Group {
       FlexWeight: 1;
       LayoutMode: Left;
-      Group {
+      Group #Sidebar {
+        Anchor: (Width: 214);
+        LayoutMode: Top;
+        Padding: (Right: 12);
+        Label #SettingsLabel { Anchor: (Height: 26, Bottom: 6, Left: 4); Style: @Heading; }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #DamageOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #DamageTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #DamageLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #RulesOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #RulesTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #RulesLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #HealOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #HealTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #HealLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #HealthOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #HealthTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #HealthLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #HighlightOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #HighlightTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #HighlightLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #ReticleOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #ReticleTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #ReticleLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #AimOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #AimTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #AimLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #ZoomOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #ZoomTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #ZoomLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group {
+          Anchor: (Height: 36, Bottom: 3);
+          Group #StylesOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #StylesTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #StylesLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        Group { FlexWeight: 1; }
+        Group #ServerEntry {
+          Visible: false;
+          Anchor: (Height: 36, Bottom: 10);
+          Group #ServerOn {
+            Visible: false;
+            Anchor: (Full: 0);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group { Anchor: (Left: 0, Width: 3, Top: 7, Bottom: 7); Background: @Accent; }
+          }
+          TextButton #ServerTab { Anchor: (Full: 0); Padding: (Horizontal: 16); Style: @NavStyle; }
+          Group #ServerLock { Visible: false; Anchor: (Right: 10, Width: 14, Height: 14, Top: 11); Background: (TexturePath: "Lock.png"); HitTestVisible: false; }
+        }
+        $C.@ContentSeparator { @Anchor = Anchor(Bottom: 10); }
+        Label #ProfileTitle { Anchor: (Height: 22, Bottom: 6, Left: 4); Style: @Heading; }
+        $C.@SmallSecondaryTextButton #Reset { @Text = ""; @Anchor = Anchor(Height: 34, Bottom: 6); }
+        $C.@SmallSecondaryTextButton #Reload { @Text = ""; @Anchor = Anchor(Height: 34); }
+      }
+      $C.@VerticalSeparator {}
+      Group #Main {
         FlexWeight: 1;
         LayoutMode: Top;
-        Anchor: (Right: 18);
-        Label #SectionTitle { Anchor: (Height: 28); Style: (FontSize: 19, TextColor: #e9d8ab, RenderBold: true); }
-        Label #SectionHint { Anchor: (Height: 44, Bottom: 8); Style: (FontSize: 12, TextColor: #96a9be, Wrap: true); }
+        Padding: (Left: 18, Right: 18);
+        Group #EditingServer {
+          Visible: false;
+          LayoutMode: Left;
+          Anchor: (Height: 46, Bottom: 8);
+          Padding: (Left: 12, Right: 6);
+          Background: #8a6a24(0.35);
+          Label #AdminEditingLabel { FlexWeight: 1; Style: (FontSize: 13, TextColor: #f2c14e, VerticalAlignment: Center, Wrap: true); }
+          $C.@SmallSecondaryTextButton #ServerLookClose { @Text = ""; @Anchor = Anchor(Width: 190, Top: 7); }
+        }
+        Label #SectionTitle {
+          Anchor: (Height: 34);
+          Style: (FontSize: 21, TextColor: #ffffff, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center);
+          MaskTexturePath: $C.@TextHighlightGradientMask;
+        }
+        Label #SectionHint { Anchor: (Height: 40, Bottom: 10); Style: (FontSize: 13, TextColor: @Caption, Wrap: true); }
+        Group #ServerOff {
+          Visible: false;
+          LayoutMode: Left;
+          Anchor: (Height: 40, Bottom: 10);
+          Group { Anchor: (Width: 20, Height: 20, Top: 10, Right: 10); Background: (TexturePath: "Lock.png"); }
+          Label #ServerOffLabel { FlexWeight: 1; Style: (FontSize: 14, TextColor: #f2c14e, VerticalAlignment: Center, Wrap: true); }
+        }
+        Group #ServerSet {
+          Visible: false;
+          LayoutMode: Left;
+          Anchor: (Height: 40, Bottom: 10);
+          Group { Anchor: (Width: 20, Height: 20, Top: 10, Right: 10); Background: (TexturePath: "Lock.png"); }
+          Label #ServerSetLabel { FlexWeight: 1; Style: (FontSize: 14, TextColor: #f2c14e, VerticalAlignment: Center, Wrap: true); }
+        }
+        Group #ServerTools {
+          Visible: false;
+          LayoutMode: Top;
+          Anchor: (Height: 134, Bottom: 4);
+          Group {
+            LayoutMode: Left;
+            Anchor: (Height: 70, Bottom: 6);
+            Padding: (Left: 14, Right: 10);
+            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Padding: (Top: 8, Right: 12);
+              Label #AdminServerLookLabel { Anchor: (Height: 22); Style: (FontSize: 14, TextColor: #ffffff, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center); }
+              Label #AdminServerLookHintLabel { Anchor: (Height: 34); Style: (FontSize: 12, TextColor: @Caption, Wrap: true); }
+            }
+            $C.@SecondaryTextButton #ServerLookOpen { @Text = ""; @Anchor = Anchor(Width: 230, Top: 13); }
+          }
+          Label #ServerHealth { Anchor: (Height: 22, Bottom: 6, Left: 6); Style: (FontSize: 12, TextColor: @Caption, VerticalAlignment: Center); }
+          Group {
+            LayoutMode: Left;
+            Anchor: (Height: 22);
+            Padding: (Left: 6, Right: 18);
+            Label #AdminPartLabel { FlexWeight: 1; Style: @Heading; }
+            Label #AdminDecidesLabel { Anchor: (Width: 264); Style: (FontSize: 12, TextColor: @Muted, RenderUppercase: true, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+          }
+        }
         Group #HudTools {
           Visible: false;
           LayoutMode: Left;
-          Anchor: (Height: 44, Bottom: 8);
-          $C.@TextButton #EditHud { @Anchor = Anchor(Width: 160); Text: "Place HUD"; }
+          Anchor: (Height: 44, Bottom: 10);
+          $C.@TextButton #EditHud { @Text = ""; @Anchor = Anchor(Width: 180); }
         }
         Group #RuleTools {
           Visible: false;
           LayoutMode: Top;
-          Anchor: (Height: 100);
+          Anchor: (Height: 98, Bottom: 6);
           Group {
             LayoutMode: Left;
             Anchor: (Height: 40, Bottom: 6);
             $C.@DropdownBox #RuleList { Anchor: (Height: 32, Top: 4, Right: 8); FlexWeight: 1; }
-            $C.@SmallSecondaryTextButton #RuleUp { @Anchor = Anchor(Width: 64, Right: 6, Top: 4); Text: "Up"; }
-            $C.@SmallSecondaryTextButton #RuleDown { @Anchor = Anchor(Width: 82, Right: 6, Top: 4); Text: "Down"; }
-            $C.@SmallSecondaryTextButton #RuleDelete { @Anchor = Anchor(Width: 100, Top: 4); Text: "Delete"; }
+            $C.@SmallSecondaryTextButton #RuleUp { @Text = ""; @Anchor = Anchor(Width: 70, Right: 6, Top: 4); }
+            $C.@SmallSecondaryTextButton #RuleDown { @Text = ""; @Anchor = Anchor(Width: 84, Right: 6, Top: 4); }
+            $C.@SmallSecondaryTextButton #RuleDelete { @Text = ""; @Anchor = Anchor(Width: 100, Top: 4); }
           }
           Group {
             LayoutMode: Left;
-            Anchor: (Height: 44, Bottom: 10);
-            $C.@TextField #NewRuleId { Anchor: (Height: 38, Top: 3, Right: 8); FlexWeight: 1; PlaceholderText: "New rule ID (optional)"; }
-            $C.@SecondaryTextButton #RuleAdd { @Anchor = Anchor(Width: 145); Text: "Add rule"; }
+            Anchor: (Height: 44);
+            $C.@TextField #NewRuleId { Anchor: (Height: 38, Top: 3, Right: 8); FlexWeight: 1; }
+            $C.@SecondaryTextButton #RuleAdd { @Text = ""; @Anchor = Anchor(Width: 150); }
+          }
+        }
+        Group #StyleTools {
+          Visible: false;
+          LayoutMode: Top;
+          Anchor: (Height: 252, Bottom: 6);
+          Group #PresetParts {
+            LayoutMode: Top;
+            Anchor: (Height: 80);
+            Label #PresetsLabel { Anchor: (Height: 24, Bottom: 4); Style: @Heading; }
+            Group {
+              LayoutMode: Left;
+              Anchor: (Height: 40, Bottom: 12);
+              $C.@DropdownBox #PresetList { Anchor: (Height: 32, Top: 4, Right: 8); FlexWeight: 1; }
+              $C.@SecondaryTextButton #PresetApply { @Text = ""; @Anchor = Anchor(Width: 150); }
+            }
+          }
+          Group #ShareLocked {
+            Visible: false;
+            LayoutMode: Left;
+            Anchor: (Height: 40, Bottom: 10);
+            Group { Anchor: (Width: 16, Height: 16, Top: 12, Right: 10); Background: (TexturePath: "Lock.png"); }
+            Label #ShareLockedLabel { FlexWeight: 1; Style: (FontSize: 13, TextColor: #f2c14e, VerticalAlignment: Center, Wrap: true); }
+          }
+          Group #ShareParts {
+            LayoutMode: Top;
+            Anchor: (Height: 176);
+            Label #SharedLooksLabel { Anchor: (Height: 24, Bottom: 4); Style: @Heading; }
+            Group #SharedRow {
+              LayoutMode: Left;
+              Anchor: (Height: 40, Bottom: 12);
+              $C.@DropdownBox #SharedList { Anchor: (Height: 32, Top: 4, Right: 8); FlexWeight: 1; }
+              $C.@SecondaryTextButton #SharedApply { @Text = ""; @Anchor = Anchor(Width: 100, Right: 8); }
+              $C.@SecondaryTextButton #SharedRemove { @Text = ""; @Anchor = Anchor(Width: 100); }
+              $C.@SecondaryTextButton #SharedFeature { @Text = ""; @Anchor = Anchor(Width: 110, Left: 8); Visible: false; }
+            }
+            Label #SharedNone { Visible: false; Anchor: (Height: 40, Bottom: 12); Style: (FontSize: 13, TextColor: @Muted, VerticalAlignment: Center); }
+            Label #ShareYoursLabel { Anchor: (Height: 24, Bottom: 4); Style: @Heading; }
+            Group {
+              LayoutMode: Left;
+              Anchor: (Height: 44);
+              $C.@TextField #ShareName { Anchor: (Height: 38, Top: 3, Right: 8); FlexWeight: 1; }
+              $C.@SecondaryTextButton #ShareSave { @Text = ""; @Anchor = Anchor(Width: 150); }
+            }
           }
         }
         Group #ReticleProfileTools {
           Visible: false;
           LayoutMode: Left;
-          Anchor: (Height: 44, Bottom: 8);
-          $C.@SecondaryTextButton #ReticleMelee { @Anchor = Anchor(Width: 160, Right: 8); Text: "Melee profile"; }
-          $C.@SecondaryTextButton #ReticleRanged { @Anchor = Anchor(Width: 160); Text: "Ranged profile"; }
+          Anchor: (Height: 44, Bottom: 10);
+          $C.@SecondaryTextButton #ReticleMelee { @Text = ""; @Anchor = Anchor(Width: 150, Right: 8); }
+          $C.@SecondaryTextButton #ReticleRanged { @Text = ""; @Anchor = Anchor(Width: 150, Right: 8); }
+          $C.@SecondaryTextButton #ReticleTarget { @Text = ""; @Anchor = Anchor(Width: 150); }
         }
+        $C.@ContentSeparator { @Anchor = Anchor(Bottom: 8); }
         Group #Fields {
           FlexWeight: 1;
           LayoutMode: TopScrolling;
           ScrollbarStyle: $C.@DefaultScrollbarStyle;
-          Padding: (Right: 10);
+          Padding: (Right: 12);
         }
       }
-      Group {
-        Anchor: (Width: 340);
+      Group #Side {
+        Anchor: (Width: 330);
         LayoutMode: TopScrolling;
         ScrollbarStyle: $C.@DefaultScrollbarStyle;
-        Padding: (Right: 8);
-        Label { Text: "PREVIEW"; Anchor: (Height: 28); Style: (FontSize: 15, TextColor: #e9d8ab, RenderBold: true); }
+        Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+        Padding: 12;
+        Label #PreviewLabel { Anchor: (Height: 26, Bottom: 8); Style: @Heading; }
         Group #ReticlePreviewPanel {
           Visible: false;
           LayoutMode: Top;
-          Anchor: (Height: 648);
-          Label { Text: "MELEE"; Anchor: (Height: 28); Style: (FontSize: 14, TextColor: #e9d8ab, RenderBold: true); }
+          Anchor: (Height: 700);
+          Label #MeleeLabel { Anchor: (Height: 24); Style: @Heading; }
           Group #MeleeReticlePreview {
-            Anchor: (Height: 256, Bottom: 12);
+            Anchor: (Height: 180, Bottom: 10);
             LayoutMode: CenterMiddle;
-            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Background: (Color: #000000(0.35));
             HitTestVisible: false;
           }
-          Label { Text: "RANGED"; Anchor: (Height: 28); Style: (FontSize: 14, TextColor: #e9d8ab, RenderBold: true); }
+          Label #RangedLabel { Anchor: (Height: 24); Style: @Heading; }
           Group #RangedReticlePreview {
-            Anchor: (Height: 256, Bottom: 12);
+            Anchor: (Height: 180, Bottom: 10);
             LayoutMode: CenterMiddle;
-            Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
+            Background: (Color: #000000(0.35));
             HitTestVisible: false;
           }
-          Label #ReticlePreviewNote { Anchor: (Height: 56); Style: (FontSize: 12, TextColor: #96a9be, Wrap: true); }
+          Label #OnTargetLabel { Anchor: (Height: 24); Style: @Heading; }
+          Group #TargetReticlePreview {
+            Anchor: (Height: 180, Bottom: 10);
+            LayoutMode: CenterMiddle;
+            Background: (Color: #000000(0.35));
+            HitTestVisible: false;
+          }
+          Label #ReticlePreviewNote { Anchor: (Height: 56); Style: (FontSize: 12, TextColor: @Caption, Wrap: true); }
+        }
+        Group #AimPreview {
+          Visible: false;
+          Anchor: (Height: 260);
+          Background: (TexturePath: "Preview/Backdrop.png");
+          Group #AimDummy { Anchor: (Left: 0, Top: 0, Width: 22, Height: 52); Background: (TexturePath: "Preview/Dummy.png"); }
+          Group #AimScene { Anchor: (Full: 0); }
+        }
+        Group #ZoomPreview {
+          Visible: false;
+          LayoutMode: Top;
+          Label #ZoomNormalLabel { Anchor: (Height: 24); Style: @Heading; }
+          Group {
+            Anchor: (Height: 130, Bottom: 10);
+            LayoutMode: CenterMiddle;
+            Group { Anchor: (Width: 290, Height: 130); Background: (TexturePath: "Preview/Zoom/0.png"); }
+          }
+          Label #ZoomFullLabel { Anchor: (Height: 24); Style: @Heading; }
+          Group {
+            Anchor: (Height: 130, Bottom: 10);
+            LayoutMode: CenterMiddle;
+            Group {
+              Anchor: (Width: 290, Height: 130);
+              Group #Z1 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/1.png"); }
+              Group #Z2 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/2.png"); }
+              Group #Z3 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/3.png"); }
+              Group #Z4 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/4.png"); }
+              Group #Z5 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/5.png"); }
+              Group #Z6 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/6.png"); }
+              Group #Z7 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/7.png"); }
+              Group #Z8 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/8.png"); }
+              Group #Z9 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Zoom/9.png"); }
+            }
+          }
         }
         Group #CombatPreview {
           LayoutMode: Top;
-        Group {
-          Anchor: (Height: 195, Bottom: 8);
-          Background: (TexturePath: "../Common/ContainerPanelPatch.png", Border: 4);
-          AssetImage #Portrait {
-            Anchor: (Width: 144, Height: 144, Top: 40);
-            AssetPath: "Icons/ModelsGenerated/Trork_Warrior.png";
-            FallbackTexturePath: "UI/Custom/Pages/Memories/MissingIcon.png";
+          Group {
+            Anchor: (Height: 260, Bottom: 10);
+            Background: (TexturePath: "Preview/Backdrop.png");
+            Group #Stage {
+              Anchor: (Width: 160, Height: 160, Top: 80);
+              Group #T0 { Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/0.png"); }
+              Group #T1 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/1.png"); }
+              Group #T2 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/2.png"); }
+              Group #T3 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/3.png"); }
+              Group #T4 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/4.png"); }
+              Group #T5 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/5.png"); }
+              Group #T6 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/6.png"); }
+              Group #T7 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/7.png"); }
+              Group #T8 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/8.png"); }
+              Group #T9 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/9.png"); }
+              Group #T10 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/10.png"); }
+              Group #T11 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/11.png"); }
+              Group #T12 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/12.png"); }
+              Group #T13 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/13.png"); }
+              Group #T14 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/14.png"); }
+              Group #T15 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/15.png"); }
+              Group #T16 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/16.png"); }
+              Group #T17 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/17.png"); }
+              Group #T18 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/18.png"); }
+              Group #T19 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/19.png"); }
+              Group #T20 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/20.png"); }
+              Group #T21 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/21.png"); }
+              Group #T22 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/22.png"); }
+              Group #T23 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/23.png"); }
+              Group #T24 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/24.png"); }
+              Group #T25 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/25.png"); }
+              Group #T26 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/26.png"); }
+              Group #T27 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/27.png"); }
+              Group #T28 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/28.png"); }
+              Group #T29 { Visible: false; Anchor: (Full: 0); Background: (TexturePath: "Preview/Target/29.png"); }
+            }
+            Label #SampleDamage {
+              Anchor: (Left: 8, Right: 8, Top: 6, Height: 42);
+              Style: (FontSize: 27, TextColor: #ff5555, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+            }
           }
-          Label #SampleDamage {
-            Anchor: (Left: 8, Right: 8, Top: 6, Height: 42);
-            Style: (FontSize: 27, TextColor: #ff5555, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+          Group #MiniHud { Anchor: (Height: 95, Bottom: 8); }
+          Group #DamageExtras {
+          LayoutMode: Top;
+          Label #SamplesLabel { Anchor: (Height: 24); Style: @Heading; }
+          Group #Palette { LayoutMode: Top; Anchor: (Bottom: 12); }
           }
-          Group #HighlightSwatch { Anchor: (Left: 12, Bottom: 12, Width: 14, Height: 14); Background: #d7e3eb; }
-          Label #HighlightState { Anchor: (Left: 34, Right: 8, Bottom: 10, Height: 18); Style: (FontSize: 11, TextColor: #96a9be); }
-        }
-        Group #MiniHud { Anchor: (Height: 95, Bottom: 4); }
-        Label #PreviewSummary { Anchor: (Height: 62, Bottom: 8); Style: (FontSize: 12, TextColor: #96a9be, Wrap: true); }
-        $C.@DropdownBox #PortraitChoice {
-          Anchor: (Height: 32, Bottom: 12);
-          Value: "Trork_Warrior";
-          DropdownEntry { Value: "Trork_Warrior"; Text: "Trork"; }
-          DropdownEntry { Value: "Kweebec_Sapling"; Text: "Kweebec"; }
-          DropdownEntry { Value: "Kweebec_Rootling"; Text: "Rootling"; }
-        }
-        Label { Text: "COLOR SAMPLES"; Anchor: (Height: 24); Style: (FontSize: 12, TextColor: #e9d8ab, RenderBold: true); }
-        Group #Palette { LayoutMode: Top; Anchor: (Bottom: 12); }
-        Group {
-          LayoutMode: Left;
-          Anchor: (Height: 44);
-          Label { Text: "Sample damage"; Anchor: (Width: 155, Height: 38); Style: (FontSize: 13, TextColor: #96a9be, VerticalAlignment: Center); }
-          $C.@NumberField #SampleAmount { @Anchor = Anchor(Width: 155); Value: 42; Format: (MinValue: 0.1, MaxValue: 1000000, MaxDecimalPlaces: 2, Step: 1); }
-        }
-        Label #RatioLabel { Text: "Damage ratio: 90%"; Anchor: (Height: 25); Style: (FontSize: 13, TextColor: #96a9be); }
-        FloatSlider #SampleRatio { Anchor: (Left: 8, Right: 8, Height: 5, Bottom: 22); Style: $C.@DefaultSliderStyle; Min: 0; Max: 1; Step: 0.01; Value: 0.9; }
-        $C.@TextField #SampleCause { @Anchor = Anchor(Bottom: 8); PlaceholderText: "Sample cause (optional)"; }
-        $C.@TextField #SampleWeapon { @Anchor = Anchor(Bottom: 8); PlaceholderText: "Sample weapon ID (optional)"; }
-        Label { Text: "Samples use your draft. Save applies changes to combat."; Anchor: (Height: 42); Style: (FontSize: 12, TextColor: #96a9be, Wrap: true); }
+          Label #PreviewNoteLabel { Anchor: (Height: 36); Style: (FontSize: 12, TextColor: @Muted, Wrap: true); }
         }
       }
     }
-    Label #Status { Anchor: (Height: 30, Top: 8); Style: (FontSize: 13, TextColor: #b7cedd, VerticalAlignment: Center); Text: "Your settings. Changes stay in this panel until saved."; }
+    $C.@ContentSeparator { @Anchor = Anchor(Top: 10, Bottom: 10); }
     Group {
       LayoutMode: Left;
       Anchor: (Height: 44);
-      $C.@SecondaryTextButton #Reset { @Anchor = Anchor(Width: 140, Right: 8); Text: "Defaults"; }
-      $C.@SecondaryTextButton #Reload { @Anchor = Anchor(Width: 165); Text: "Reload saved"; }
-      Group { FlexWeight: 1; }
-      $C.@TextButton #Save { @Anchor = Anchor(Width: 185, Right: 8); Text: "Save changes"; Disabled: true; }
-      $C.@SecondaryTextButton #Close { @Anchor = Anchor(Width: 115); Text: "Close"; }
+      Label #Status { FlexWeight: 1; Anchor: (Height: 44, Right: 12); Style: (FontSize: 13, TextColor: #b7cedd, VerticalAlignment: Center, Wrap: true); }
+      $C.@TextButton #Save { @Text = ""; @Anchor = Anchor(Width: 200, Right: 8); Disabled: true; }
+      $C.@SecondaryTextButton #Close { @Text = ""; @Anchor = Anchor(Width: 120); }
     }
   }
 }
@@ -150,26 +438,26 @@ Group #Editor {
   Group #FullHud { HitTestVisible: false; }
   $C.@Container #MovePanel {
     Anchor: (Width: 710, Height: 310, Bottom: 35);
-    #Title { $C.@Title { @Text = "PLACE YOUR HUD"; } }
+    #Title { $C.@Title #EditorTitle { @Text = ""; } }
     #Content {
       LayoutMode: Top;
       Group {
         LayoutMode: Left;
         Anchor: (Height: 48);
         $C.@DropdownBox #EditAnchor { Anchor: (Height: 32, Top: 6, Right: 8); FlexWeight: 1; }
-        $C.@SecondaryTextButton #Step { @Anchor = Anchor(Width: 110, Right: 8); Text: "Step: 8"; TooltipText: "How far Left/Right/Up/Down move the HUD per click, in UI units. Click to cycle 1, 8, 32."; }
-        $C.@SecondaryTextButton #Dock { @Anchor = Anchor(Width: 215); Text: "Move controls"; }
+        $C.@SecondaryTextButton #Step { @Text = ""; @Anchor = Anchor(Width: 110, Right: 8); Text: ""; }
+        $C.@SecondaryTextButton #Dock { @Text = ""; @Anchor = Anchor(Width: 215); }
       }
       Group #EditFields { LayoutMode: Top; Anchor: (Height: 104); }
-      Label #EditStatus { Text: "Offsets are relative to your screen anchor."; Anchor: (Height: 24); Style: (FontSize: 12, TextColor: #b7cedd); }
+      Label #EditStatus { Anchor: (Height: 24); Style: (FontSize: 12, TextColor: #b7cedd); }
       Group {
         LayoutMode: Left;
         Anchor: (Height: 44);
-        $C.@SecondaryTextButton #MoveLeft { @Anchor = Anchor(Width: 90, Right: 5); Text: "Left"; }
-        $C.@SecondaryTextButton #MoveUp { @Anchor = Anchor(Width: 90, Right: 5); Text: "Up"; }
-        $C.@SecondaryTextButton #MoveDown { @Anchor = Anchor(Width: 90, Right: 5); Text: "Down"; }
-        $C.@SecondaryTextButton #MoveRight { @Anchor = Anchor(Width: 90, Right: 10); Text: "Right"; }
-        $C.@TextButton #EditorBack { @Anchor = Anchor(Width: 230); Text: "Back to settings"; }
+        $C.@SecondaryTextButton #MoveLeft { @Text = ""; @Anchor = Anchor(Width: 90, Right: 5); }
+        $C.@SecondaryTextButton #MoveUp { @Text = ""; @Anchor = Anchor(Width: 90, Right: 5); }
+        $C.@SecondaryTextButton #MoveDown { @Text = ""; @Anchor = Anchor(Width: 90, Right: 5); }
+        $C.@SecondaryTextButton #MoveRight { @Text = ""; @Anchor = Anchor(Width: 90, Right: 10); }
+        $C.@TextButton #EditorBack { @Text = ""; @Anchor = Anchor(Width: 230); }
       }
     }
   }

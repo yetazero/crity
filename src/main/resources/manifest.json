@@ -1,7 +1,7 @@
 {
   "Group": "yetazero",
   "Name": "Crity",
-  "Version": "3.4.3",
+  "Version": "4.0.0",
   "Description": "Customizable damage text, target HUD, combat highlights and independent melee and ranged reticles with native appearance settings",
   "Authors": [
     {
@@ -10,7 +10,7 @@
   ],
   "Website": "",
   "DisabledByDefault": false,
-  "IncludesAssetPack": false,
+  "IncludesAssetPack": true,
   "Dependencies": {},
   "OptionalDependencies": {
     "Hytale:AssetModule": "*",

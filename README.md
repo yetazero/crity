@@ -1,66 +1,60 @@
 # Crity
 
-Customizable damage numbers, a target health HUD, combat highlights, and custom reticles for Hytale.
-Choose your colors, create damage rules, and place the HUD where it suits your playstyle.
+Customizable damage numbers, a target health bar, target highlights and custom reticles for Hytale.
+Every player picks their own look in a settings panel, in any of the game's eight languages.
 
-[Download](https://github.com/yetazero/crity/releases/latest) · [Configuration guide](CONFIGURATION.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/yetazero/crity/issues)
-
-## New in 3.4.3
-
-Compatibility with Hytale 0.8.0-PRE5. The target health bar and the target highlight keep
-working after the first hit, and the health bar disappears when its time is up.
-
-[See all changes](CHANGELOG.md) · [Download for Hytale 0.8.0-PRE5](https://github.com/yetazero/crity/releases/tag/Crity0.8.0-PRE5)
+[Download](https://github.com/yetazero/crity/releases/latest) · [Configuration guide](CONFIGURATION.md) · [Report an issue](https://github.com/yetazero/crity/issues)
 
 ## Features
 
-- **Damage text:** choose any HEX color, customize labels, adjust number precision, and show or hide critical text.
-- **Custom rules:** match damage amounts, damage types, and weapons. Set rule priorities to control which color and label appear.
-- **Target health HUD:** choose from five styles, position it with nine screen anchors and precise offsets, and customize its size, colors, text, and damage trail. Horizontal and vertical layouts are supported.
-- **Custom reticles:** separate melee and ranged profiles, 16 continuous shapes, independent center markers, custom colors, outlines, rotation, proportions and offsets. Preview both designs directly in settings.
-- **Target highlight:** add a configurable glow to your last damaged target.
-- **In-game settings:** open a native settings panel with palettes, a preview, and HUD placement controls.
-- **Personal preferences:** each player has their own saved settings. Export and import appearances to share a look with others on the server.
+- **Damage numbers:** colors, text, four animations, a random spread and merging quick hits into a growing total. Or keep the game's numbers, or hide them.
+- **Color rules:** recolor and relabel hits by strength, amount, damage cause or weapon. The first matching rule wins.
+- **Target health bar:** five styles, nine screen anchors, exact placement on screen, colors, text, a damage trail, the target's name and its effects with timers.
+- **Target highlight:** a glow on your last target in your color, or bounding boxes around everything near you.
+- **Reticles:** separate melee and ranged designs, 16 shapes, a center mark, outlines, rotation and proportions; lights up or changes when aimed at a target.
+- **Aim panel:** for bows and other ranged weapons, the distance, charge, the angle that hits and which way to turn, from the game's own projectile physics; works for lobbed shots too, and a dotted arc of the shot in the world with the explosion reach of bombs.
+- **Server rules:** for each of some thirty parts, admins choose who decides it: the players, the server look, or nobody as it is off, on a Server page only they see or by command; the same page edits the server look.
+- **Zoom:** crouch twice quickly and hold to zoom in smoothly, like a spyglass; let go to come back.
+- **Heal numbers:** "+N" above every player and creature that heals.
+- **Settings panel:** in the style of the game's own menus, with an animated target that shows your numbers, bar and glow.
+- **Styles:** ready-made styles in one click (Yeta is the default on a new server), looks shared on the server, and sharing your own. Admins pin featured looks to the top and limit how many looks are shared.
 
 ## Installation
 
-Crity supports **Hytale 0.8.0-PRE5**. Check the game version listed on the release before downloading.
+Crity 4 supports **Hytale 0.8.0-pre.7**.
 
-1. Download the Crity JAR for your game version from [Releases](https://github.com/yetazero/crity/releases/latest).
-2. Stop your world or server.
-3. Place the JAR in its Hytale `Mods` folder. When updating, replace the previous Crity JAR so only one version is installed.
-4. Start the world or server and enter `/crity`.
+1. Download the Crity JAR from [Releases](https://github.com/yetazero/crity/releases/latest).
+2. Stop your world or server and put the JAR in its `Mods` folder, replacing any older Crity JAR.
+3. Start the world and enter `/crity`.
 
-## Customize in game
+Coming from Crity 3? Your old settings are picked up the first time you join; nothing needs to be done.
 
-Enter `/crity` to open your settings. Each player can create and save their own appearance.
+## Commands
 
-| Tab | What you can customize |
+| Command | Action |
 | --- | --- |
-| **Damage** | Custom, vanilla or hidden damage numbers and target health; critical text, number precision, spread and fallback color/text |
-| **Color rules** | Colors and labels for different hits, damage ranges, damage types, weapon filters and rule priority |
-| **Health HUD** | Bar style, horizontal or vertical layout, dimensions, colors, text, damage trail and time on screen |
-| **Highlight** | Target glow color, brightness and thickness, or diagnostic bounding boxes |
-| **Reticle** | Independent melee and ranged designs, with shape, outline, center marker, colors, opacity, size, rotation and offsets |
-
-**Set up your reticles.** Open **Reticle** and enable **Custom reticle**. Select **Melee profile** or **Ranged profile** to edit that design. The preview pane shows both reticles without a target model; scroll to see the second preview. **Profile selection → AUTO** switches profiles with your weapon. Choose **MELEE** or **RANGED** to keep one profile active. Turn off **Use custom profile** to use the game's reticle for that profile.
-
-**Position your health HUD.** In **Health HUD**, choose **Place HUD** to open a full-screen sample. Pick a screen anchor, adjust the offsets or use the direction buttons, then choose **Back to settings** to continue editing.
-
-**Apply your changes.** Previews show your draft. Select **Save changes** to apply and save it. **Reload saved** restores your saved settings; **Defaults** loads the server's default appearance into the draft. Closing the panel without saving discards unsaved edits.
-
-## Share your appearance
-
-Save your settings in the panel, then use `/crity export <name>` to share your damage, HUD, highlight and reticle appearance on the server. Other players can apply it with `/crity import <name>`. Use `/crity exports` to see the available names.
-
-The [configuration guide](CONFIGURATION.md) covers every setting and command, including direct reticle commands. `/crity help` lists commands in game; `/crity diagnostics` reports feature availability for troubleshooting.
+| `/crity` | Open the settings panel |
+| `/crity damage crity\|game\|hidden` | Crity's damage numbers, the game's, or none |
+| `/crity health crity\|game\|hidden` | Crity's health bar, the game's, or none |
+| `/crity highlight glow\|bounds\|off` | Glow on your target, bounding boxes, or no highlight |
+| `/crity reticle on\|off` | Crity's reticle or the game's |
+| `/crity share <name>` | Share your look under a name |
+| `/crity use <name>` | Use a shared look |
+| `/crity shared` | List shared looks |
+| `/crity unshare <name>` | Remove a look you shared (admins: any) |
+| `/crity features` | List who decides each part of Crity (admins) |
+| `/crity feature <name> <players\|server\|off>` | Choose who decides a part, a section (`section.<name>`) or `all` (admins) |
+| `/crity status` | Check that every part of Crity works; `clear` resets the error counts (admins) |
+| `/crity weapons` | Log how Crity reads every weapon (admins) |
+| `/crity aim` | Log what the aim panel sees for you right now (admins) |
+| `/crity reset` | Go back to the server defaults |
+| `/crity defaults` | Make your look the server default (permission `crity.admin`) |
 
 ## Support
 
-[Report an issue](https://github.com/yetazero/crity/issues) with your Crity and Hytale versions,
-steps to reproduce the problem, and a screenshot or relevant log excerpt.
-For compatibility problems, include the output of `/crity diagnostics`.
+[Report an issue](https://github.com/yetazero/crity/issues) with your Crity and Hytale versions, the steps that lead to the
+problem and a screenshot or the relevant part of the server log.
 
 ## Development
 
-See [Building Crity](BUILDING.md) for requirements, automated checks, and release publishing.
+See [Building Crity](BUILDING.md).

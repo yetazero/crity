@@ -1,0 +1,15 @@
+$C = "../Common.ui";
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 48, Bottom: 2);
+  Padding: (Horizontal: 6);
+  Label #Label {
+    Anchor: (Width: 250, Right: 14, Height: 40);
+    Style: (FontSize: 14, TextColor: #c9d6e2, VerticalAlignment: Center, Wrap: true);
+    TextTooltipStyle: $C.@DefaultTextTooltipStyle;
+  }
+  $C.@DropdownBox #Input {
+    Anchor: (Height: 32, Top: 8);
+    FlexWeight: 1;
+  }
+}

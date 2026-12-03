@@ -1,0 +1,72 @@
+package com.yetazero.crity.settings
+
+import com.hypixel.hytale.codec.Codec
+import com.hypixel.hytale.codec.KeyedCodec
+import com.hypixel.hytale.codec.builder.BuilderCodec
+import com.hypixel.hytale.codec.codecs.map.MapCodec
+import java.util.function.BiConsumer
+import java.util.function.Consumer
+import java.util.function.Function
+
+class SharedLook(var owner: String = "", var look: Look = Look(), var featured: Boolean = false) {
+    companion object {
+        val CODEC: BuilderCodec<SharedLook> = codec(SharedLook::class.java, ::SharedLook) {
+            field("Owner", Codec.STRING, SharedLook::owner)
+            field("Look", Look.CODEC, SharedLook::look)
+            field("Featured", Codec.BOOLEAN, SharedLook::featured)
+        }
+    }
+}
+
+class SharingLimits(var most: Int, var perPlayer: Int, var waitSeconds: Int) {
+    companion object {
+        const val MOST = 1000
+        const val MOST_PER_PLAYER = 100
+        const val LONGEST_WAIT = 3600
+    }
+}
+
+class ServerLooks {
+    var defaults = firstDefaults()
+    var shared: MutableMap<String, SharedLook> = LinkedHashMap()
+    var mostShared = 50
+    var mostPerPlayer = 3
+    var shareWaitSeconds = 30
+    var disabled: Set<Feature> = emptySet()
+    var locked: Set<Feature> = emptySet()
+
+    var limits: SharingLimits
+        get() = SharingLimits(mostShared, mostPerPlayer, shareWaitSeconds)
+        set(value) {
+            mostShared = value.most.coerceIn(0, SharingLimits.MOST)
+            mostPerPlayer = value.perPlayer.coerceIn(0, SharingLimits.MOST_PER_PLAYER)
+            shareWaitSeconds = value.waitSeconds.coerceIn(0, SharingLimits.LONGEST_WAIT)
+        }
+
+    fun clean() {
+        limits = limits
+        disabled = disabled.filterTo(LinkedHashSet()) { it.switchable }
+        locked = locked.filterTo(LinkedHashSet()) { it.lockable && it !in disabled }
+        shared = LinkedHashMap(shared.filterKeys { it.matches(NAME) }.entries.take(SharingLimits.MOST).associate { it.key to it.value.also { shared -> shared.look.clean() } })
+    }
+
+    companion object {
+        val NAME = Regex("[A-Za-z0-9_-]{1,32}")
+
+        fun firstDefaults(): Look = Preset.YETA.look()
+
+        val CODEC: BuilderCodec<ServerLooks> = BuilderCodec.builder(ServerLooks::class.java, ::ServerLooks)
+            .append(KeyedCodec("Defaults", Look.CODEC), BiConsumer { target, value -> target.defaults = value.clean() }, Function { it.defaults }).add()
+            .append(KeyedCodec("Shared", MapCodec(SharedLook.CODEC, ::LinkedHashMap)), BiConsumer { target, value -> target.shared = LinkedHashMap(value) },
+                Function { it.shared }).add()
+            .append(KeyedCodec("DisabledFeatures", Codec.STRING), BiConsumer { target, value -> target.disabled = Feature.parse(value) },
+                Function { Feature.write(it.disabled) }).add()
+            .append(KeyedCodec("LockedFeatures", Codec.STRING), BiConsumer { target, value -> target.locked = Feature.parse(value) },
+                Function { Feature.write(it.locked) }).add()
+            .append(KeyedCodec("MostShared", Codec.INTEGER), BiConsumer { target, value -> target.mostShared = value }, Function { it.mostShared }).add()
+            .append(KeyedCodec("MostPerPlayer", Codec.INTEGER), BiConsumer { target, value -> target.mostPerPlayer = value }, Function { it.mostPerPlayer }).add()
+            .append(KeyedCodec("ShareWaitSeconds", Codec.INTEGER), BiConsumer { target, value -> target.shareWaitSeconds = value }, Function { it.shareWaitSeconds }).add()
+            .afterDecode(Consumer { looks -> looks.clean() })
+            .build()
+    }
+}

@@ -14,3 +14,4 @@ logs/
 Logs/
 .env
 .env.*
+__pycache__/

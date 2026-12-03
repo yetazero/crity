@@ -1,11 +1,13 @@
 $C = "../Common.ui";
 Group {
   LayoutMode: Left;
-  Anchor: (Height: 46, Bottom: 3);
+  Anchor: (Height: 48, Bottom: 2);
+  Padding: (Horizontal: 6);
   Label #Label {
-    Anchor: (Width: 200, Right: 12, Height: 38);
-    Style: (FontSize: 14, TextColor: #b7cedd, VerticalAlignment: Center, Wrap: true);
+    Anchor: (Width: 250, Right: 14, Height: 40);
+    Style: (FontSize: 14, TextColor: #c9d6e2, VerticalAlignment: Center, Wrap: true);
     TextTooltipStyle: $C.@DefaultTextTooltipStyle;
   }
-  $C.@CheckBox #Input { Anchor: (Width: 22, Height: 22, Top: 8); }
+  Group { FlexWeight: 1; }
+  $C.@CheckBox #Input { Anchor: (Width: 22, Height: 22, Top: 13, Right: 4); }
 }

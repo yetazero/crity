@@ -1,20 +1,21 @@
 {
   "SwitchTo": "PostColor",
-  "PostColorOpacity": 0.05,
-  "PostColor": "#d7e3eb",
-  "Opacity": 1.0,
+  "EffectDirection": "FromCenter",
+  "AnimationDuration": 1.0,
+  "HighlightColor": "#d7e3eb",
+  "HighlightThickness": 2.5,
+  "UseBloomOnHighlight": true,
   "NoiseScale": {
     "X": 1.0,
-    "Y": 1.0
+    "Y": 5.0
   },
-  "AnimationDuration": 1.0,
-  "EffectDirection": "BottomUp",
+  "PostColor": "#d7e3eb",
+  "UseProgessiveHighlight": false,
+  "LoopOption": "Loop",
+  "PostColorOpacity": 0.21,
+  "CurveType": "Linear",
   "AnimationRange": {
     "Y": 1.0
   },
-  "UseBloomOnHighlight": true,
-  "UseProgessiveHighlight": false,
-  "HighlightThickness": 0.3,
-  "HighlightColor": "#d7e3eb",
-  "LoopOption": "LoopMirror"
+  "Opacity": 1.0
 }

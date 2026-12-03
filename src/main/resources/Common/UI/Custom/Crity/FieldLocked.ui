@@ -1,0 +1,12 @@
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 40, Bottom: 2);
+  Padding: (Horizontal: 6);
+  Group { Anchor: (Width: 16, Height: 16, Top: 12, Right: 10); Background: (TexturePath: "Lock.png"); }
+  Label #Label {
+    Anchor: (Width: 250, Right: 14, Height: 40);
+    Style: (FontSize: 14, TextColor: #8a99a8, VerticalAlignment: Center, Wrap: true);
+  }
+  Group { FlexWeight: 1; }
+  Label #LockedByServerLabel { Anchor: (Width: 190, Height: 40); Style: (FontSize: 12, TextColor: #f2c14e, VerticalAlignment: Center, Wrap: true); }
+}

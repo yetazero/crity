@@ -1,0 +1,6 @@
+Group {
+  Anchor: (Width: 30, Height: 40, Right: 4);
+  LayoutMode: Top;
+  Group #Icon { Anchor: (Width: 26, Height: 26); Background: (TexturePath: "Slow.png"); }
+  Label #Time { Anchor: (Height: 14); Text: ""; Style: (FontSize: 11, TextColor: #ffffff, Alignment: Center, RenderBold: true); }
+}

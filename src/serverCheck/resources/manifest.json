@@ -1,0 +1,21 @@
+{
+  "Group": "yetazero",
+  "Name": "CrityServerCheck",
+  "Version": "1.0.0",
+  "Description": "Server check for Crity only: compares Crity's shot flights with real projectiles",
+  "Authors": [
+    {
+      "Name": "yetazero"
+    }
+  ],
+  "Website": "",
+  "DisabledByDefault": false,
+  "IncludesAssetPack": false,
+  "Dependencies": {
+    "yetazero:Crity": "*"
+  },
+  "OptionalDependencies": {},
+  "ServerVersion": "*",
+  "Main": "com.yetazero.crity.servercheck.ServerCheckPlugin",
+  "SubPlugins": []
+}

@@ -1,0 +1,55 @@
+$C = "../Common.ui";
+
+@Choice = (
+  Default: (
+    LabelStyle: (FontSize: 12, TextColor: #8a99a8, RenderUppercase: true, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center)
+  ),
+  Hovered: (
+    LabelStyle: (FontSize: 12, TextColor: #ffffff, RenderUppercase: true, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center),
+    Background: #ffffff(0.08)
+  ),
+  Pressed: (
+    LabelStyle: (FontSize: 12, TextColor: #e9d8ab, RenderUppercase: true, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center),
+    Background: #ffffff(0.12)
+  )
+);
+@Chosen = LabelStyle(FontSize: 12, TextColor: #ffffff, RenderUppercase: true, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+
+Group {
+  LayoutMode: Left;
+  Anchor: (Height: 40, Bottom: 2);
+  Padding: (Left: 6, Right: 6);
+  Group #Indent { Visible: false; Anchor: (Width: 22); }
+  Label #Heading {
+    Visible: false;
+    FlexWeight: 1;
+    Anchor: (Height: 40, Right: 10);
+    Style: (FontSize: 13, TextColor: #e9d8ab, RenderUppercase: true, RenderBold: true, VerticalAlignment: Center);
+  }
+  Label #Label {
+    FlexWeight: 1;
+    Anchor: (Height: 40, Right: 10);
+    Style: (FontSize: 14, TextColor: #c9d6e2, VerticalAlignment: Center, Wrap: true);
+  }
+  Group {
+    LayoutMode: Left;
+    Anchor: (Width: 264, Height: 30, Top: 5);
+    Padding: (Full: 2);
+    Background: #000000(0.35);
+    Group {
+      Anchor: (Width: 86);
+      Group #PlayersChosen { Visible: false; Anchor: (Full: 0); Background: #3f7d57(0.9); Label #PlayersLabel { Anchor: (Full: 0); Style: @Chosen; } }
+      TextButton #Players { Anchor: (Full: 0); Style: @Choice; }
+    }
+    Group {
+      Anchor: (Width: 86, Left: 1, Right: 1);
+      Group #ServerChosen { Visible: false; Anchor: (Full: 0); Background: #8a6a24(0.9); Label #ServerLabel { Anchor: (Full: 0); Style: @Chosen; } }
+      TextButton #Server { Anchor: (Full: 0); Style: @Choice; }
+    }
+    Group {
+      Anchor: (Width: 86);
+      Group #OffChosen { Visible: false; Anchor: (Full: 0); Background: #7d3434(0.9); Label #OffLabel { Anchor: (Full: 0); Style: @Chosen; } }
+      TextButton #Off { Anchor: (Full: 0); Style: @Choice; }
+    }
+  }
+}

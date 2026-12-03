@@ -1,0 +1,14 @@
+{
+  "Type": "Simple",
+  "RunTime": 30,
+  "Effects": {
+    "Zoom": {
+      "MagnificationMultiplier": 1.5,
+      "MouseSensitivityMultiplier": 1.0,
+      "ForcePerspective": "FirstPerson",
+      "LodMultiplier": 1.0,
+      "InLerp": 0.15,
+      "OutLerp": 0.15
+    }
+  }
+}

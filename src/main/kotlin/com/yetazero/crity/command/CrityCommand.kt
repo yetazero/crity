@@ -1,128 +1,144 @@
 package com.yetazero.crity.command
 
-import com.yetazero.crity.CrityState
-import com.yetazero.crity.ui.CritySettingsPage
-import com.yetazero.crity.compat.HytaleFeatures
-import com.yetazero.crity.config.TargetDisplayMode
-import com.yetazero.crity.hud.CrityTargetHealthHud
+import com.hypixel.hytale.component.Ref
+import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.server.core.Message
-import com.hypixel.hytale.server.core.command.system.AbstractCommand
 import com.hypixel.hytale.server.core.command.system.CommandContext
+import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes
+import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand
 import com.hypixel.hytale.server.core.entity.entities.Player
+import com.hypixel.hytale.server.core.permissions.PermissionsModule
 import com.hypixel.hytale.server.core.universe.PlayerRef
-import java.util.concurrent.CompletableFuture
+import com.hypixel.hytale.server.core.universe.world.World
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import com.yetazero.crity.panel.SettingsPage
+import com.yetazero.crity.settings.Crity
+import com.yetazero.crity.settings.Feature
+import com.yetazero.crity.settings.HighlightStyle
+import com.yetazero.crity.settings.Look
+import com.yetazero.crity.settings.PlayerLook
+import com.yetazero.crity.settings.Show
+import java.util.Locale
 
-class CrityCommand : AbstractCommand("crity", "Manage combat text and health display") {
+class CrityCommand : AbstractPlayerCommand("crity", "server.crity.commands.crity") {
     init {
         requireNoPermission()
-        AppearanceCommands.register(this)
-        addSubCommand(object : AbstractCommand("help", "List Crity text commands") {
-            init { requireNoPermission() }
-            override fun execute(ctx: CommandContext) = help(ctx)
+        addSubCommand(Choice("damage", Show.entries.map { it.name.lowercase(Locale.ROOT) }) { look, pick -> look.damageNumbers = Show.valueOf(pick.uppercase(Locale.ROOT)) })
+        addSubCommand(Choice("health", Show.entries.map { it.name.lowercase(Locale.ROOT) }) { look, pick -> look.healthBar = Show.valueOf(pick.uppercase(Locale.ROOT)) })
+        addSubCommand(Choice("highlight", listOf("glow", "bounds", "off")) { look, pick ->
+            look.highlight.enabled = pick != "off"
+            if (pick != "off") look.highlight.style = HighlightStyle.valueOf(pick.uppercase(Locale.ROOT))
         })
-        addSubCommand(ModeCommand("hitboxes", "Target glow or diagnostic entity bounds", listOf("on", "off")) { settings, mode ->
-            settings.visual = settings.visual.copy(hitboxes = settings.visual.hitboxes.copy(enabled = mode == "on"))
-        })
-        addSubCommand(ModeCommand("highlight", "Highlight the last damaged target", listOf("on", "off")) { settings, mode ->
-            settings.visual = settings.visual.copy(hitboxes = settings.visual.hitboxes.copy(enabled = mode == "on", mode = TargetDisplayMode.GLOW))
-        })
-        addSubCommand(ModeCommand("damage", "Damage display mode", CrityState.DamageMode.entries.map { it.name.lowercase() }) { settings, mode ->
-            settings.damageMode = CrityState.DamageMode.valueOf(mode.uppercase())
-        })
-        addSubCommand(ModeCommand("health", "Health display mode", CrityState.HealthMode.entries.map { it.name.lowercase() }) { settings, mode ->
-            settings.healthMode = CrityState.HealthMode.valueOf(mode.uppercase())
-        })
-        addSubCommand(ModeCommand("debug", "Log your damage events", listOf("on", "off"), false) { settings, mode ->
-            settings.debugDamage = mode == "on"
-        })
+        addSubCommand(Choice("reticle", listOf("on", "off")) { look, pick -> look.reticle.enabled = pick == "on" })
+        addSubCommand(Reset())
+        addSubCommand(Share())
+        addSubCommand(Use())
+        addSubCommand(Shared())
+        addSubCommand(Unshare())
+        addSubCommand(Defaults())
+        addSubCommand(WeaponsCommand())
+        addSubCommand(AimCommand())
+        addSubCommand(FeaturesCommand())
+        addSubCommand(FeatureCommand())
+        addSubCommand(StatusCommand())
     }
 
-    override fun execute(ctx: CommandContext): CompletableFuture<Void> {
-        if (!ctx.isPlayer) return help(ctx)
-        val playerRef = player(ctx) ?: return CompletableFuture.completedFuture(null)
-        val ref = playerRef.reference ?: return CompletableFuture.completedFuture(null)
-        if (!ref.isValid) return CompletableFuture.completedFuture(null)
-        val store = ref.store
-        return CompletableFuture.runAsync({
-            if (!ref.isValid || playerRef.reference != ref) return@runAsync
-            val player = store.getComponent(ref, Player.getComponentType()) ?: return@runAsync
-            val opened = HytaleFeatures.settings.run { CritySettingsPage.open(playerRef, player, ref, store); true } ?: false
-            if (!opened) {
-                ctx.sendMessage(Message.raw("[Crity] Settings panel unavailable. Commands remain available; /crity help. See server log."))
-                help(ctx)
-            }
-        }, store.externalData.world)
+    override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+        val owner = store.getComponent(ref, Player.getComponentType()) ?: return
+        owner.pageManager.openCustomPage(ref, store, SettingsPage(player, PlayerLook.saved(store, ref)))
     }
 
-    private fun help(ctx: CommandContext): CompletableFuture<Void> {
-        if (!ctx.isPlayer) {
-            ctx.sendMessage(Message.raw("[Crity] Players: /crity opens settings. /crity reload reloads configuration."))
-            return CompletableFuture.completedFuture(null)
-        }
-        val player = player(ctx) ?: return CompletableFuture.completedFuture(null)
-        val settings = CrityState.getSettings(player.uuid)
-        ctx.sendMessage(Message.raw("[Crity] Damage: ${settings.damageMode.name}; Health: ${settings.healthMode.name}; Debug: ${settings.debugDamage}"))
-        ctx.sendMessage(Message.raw("[Crity] Target display: ${settings.visual.hitboxes.mode}, enabled: ${settings.visual.hitboxes.enabled}; /crity highlight on|off"))
-        ctx.sendMessage(Message.raw("/crity damage on|default|off | /crity health on|default|off | /crity debug on|off"))
-        ctx.sendMessage(Message.raw("/crity settings | /crity set <setting> <value> | /crity color <rule> <hex> | /crity preview | /crity reset"))
-        ctx.sendMessage(Message.raw("/crity rule <id> <field> <value> | /crity rule-add <id> | /crity rule-remove <id> | /crity rule-move <id> <position>"))
-        ctx.sendMessage(Message.raw("/crity export <name> | /crity import <name> | /crity exports | /crity diagnostics"))
-        return CompletableFuture.completedFuture(null)
-    }
-
-    private class ModeCommand(
-        private val modeName: String,
-        description: String,
-        private val modes: List<String>,
-        private val persist: Boolean = true,
-        private val action: (CrityState.PlayerSettings, String) -> Unit
-    ) : AbstractCommand(modeName, description) {
+    private class Choice(name: String, picks: List<String>, change: (Look, String) -> Unit) :
+        AbstractPlayerCommand(name, "server.crity.commands.crity.$name") {
         init {
             requireNoPermission()
-            for (mode in modes) {
-                addSubCommand(object : AbstractCommand(mode, "Set $modeName to $mode") {
-                    init { requireNoPermission() }
-                    override fun execute(ctx: CommandContext): CompletableFuture<Void> = update(ctx, mode)
-                })
-            }
+            for (pick in picks) addSubCommand(object : AbstractPlayerCommand(pick, "server.crity.commands.crity.$name.$pick") {
+                init { requireNoPermission() }
+
+                override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+                    val look = PlayerLook.saved(store, ref).copy()
+                    change(look, pick)
+                    PlayerLook.keep(store, ref, look)
+                    context.sendMessage(Message.translation("server.crity.saved"))
+                }
+            })
         }
 
-        override fun execute(ctx: CommandContext): CompletableFuture<Void> {
-            ctx.sendMessage(Message.raw("Usage: /crity $modeName ${modes.joinToString("|")}"))
-            return CompletableFuture.completedFuture(null)
-        }
-
-        private fun update(ctx: CommandContext, mode: String): CompletableFuture<Void> {
-            val playerRef = player(ctx) ?: return CompletableFuture.completedFuture(null)
-            val ref = playerRef.reference
-            if (ref == null || !ref.isValid) return CompletableFuture.completedFuture(null)
-            val store = ref.store
-            val world = store.externalData.world
-            return CompletableFuture.runAsync({
-                if (!ref.isValid || playerRef.reference != ref) return@runAsync
-                val displayMode = if (modeName == "highlight") TargetDisplayMode.GLOW else CrityState.getSettings(playerRef.uuid).visual.hitboxes.mode
-                val displayAvailable = if (displayMode == TargetDisplayMode.GLOW) HytaleFeatures.highlight.isEnabled else HytaleFeatures.hitboxes.isEnabled
-                if (modeName in setOf("hitboxes", "highlight") && mode == "on" && !displayAvailable) {
-                    ctx.sendMessage(Message.raw("[Crity] Target display is unavailable on this server. See server log."))
-                    return@runAsync
-                }
-                val saved = CrityState.updateSettings(playerRef.uuid, persist) { action(it, mode) }
-                val settings = CrityState.getSettings(playerRef.uuid)
-                if (modeName == "health" && settings.healthMode != CrityState.HealthMode.ON) {
-                    val player = store.getComponent(ref, Player.getComponentType())
-                    player?.hudManager?.removeCustomHud(playerRef, CrityTargetHealthHud.KEY)
-                }
-                if (!saved) ctx.sendMessage(Message.raw("[Crity] Could not save; changed for this session only. See server log."))
-                ctx.sendMessage(Message.raw("[Crity] $modeName: ${mode.uppercase()}"))
-            }, world)
+        override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+            context.sendMessage(Message.translation("server.crity.commands.crity.$name"))
         }
     }
 
-    companion object {
-        private fun player(ctx: CommandContext): PlayerRef? {
-            if (ctx.isPlayer) return ctx.senderAs(PlayerRef::class.java)
-            ctx.sendMessage(Message.raw("[Crity] This command is available to players only."))
-            return null
+    private class Reset : AbstractPlayerCommand("reset", "server.crity.commands.crity.reset") {
+        init { requireNoPermission() }
+
+        override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+            if (store.getComponent(ref, PlayerLook.TYPE) != null) store.removeComponent(ref, PlayerLook.TYPE)
+            context.sendMessage(Message.translation("server.crity.reset"))
+        }
+    }
+
+    private class Share : AbstractPlayerCommand("share", "server.crity.commands.crity.share") {
+        private val name = withRequiredArg("name", "server.crity.commands.crity.share.name", ArgTypes.STRING)
+
+        init { requireNoPermission() }
+
+        override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+            context.sendMessage(Crity.sharing.share(name.get(context), PlayerLook.saved(store, ref), player.uuid, isAdmin(player)).message)
+        }
+    }
+
+    private class Use : AbstractPlayerCommand("use", "server.crity.commands.crity.use") {
+        private val name = withRequiredArg("name", "server.crity.commands.crity.use.name", ArgTypes.STRING)
+
+        init { requireNoPermission() }
+
+        override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+            if (!Crity.enabled(Feature.SHARING)) {
+                context.sendMessage(Message.translation("server.crity.feature.off"))
+                return
+            }
+            val title = name.get(context)
+            val look = Crity.shared[title]?.look
+            if (look == null) {
+                context.sendMessage(Message.translation("server.crity.use.missing").param("name", title))
+                return
+            }
+            PlayerLook.keep(store, ref, look)
+            context.sendMessage(Message.translation("server.crity.use.done").param("name", title))
+        }
+    }
+
+    private class Unshare : AbstractPlayerCommand("unshare", "server.crity.commands.crity.unshare") {
+        private val name = withRequiredArg("name", "server.crity.commands.crity.use.name", ArgTypes.STRING)
+
+        init { requireNoPermission() }
+
+        override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+            context.sendMessage(Crity.sharing.remove(name.get(context), player.uuid, isAdmin(player)).message)
+        }
+    }
+
+    private class Shared : AbstractPlayerCommand("shared", "server.crity.commands.crity.shared") {
+        init { requireNoPermission() }
+
+        override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+            val names = Crity.sharing.listed().map { it.first }
+            context.sendMessage(if (names.isEmpty()) Message.translation("server.crity.shared.none")
+                else Message.translation("server.crity.shared.list").param("names", names.joinToString(", ")))
+        }
+    }
+
+    private class Defaults : AbstractPlayerCommand("defaults", "server.crity.commands.crity.defaults") {
+        init { requirePermission(ADMIN) }
+
+        override fun execute(context: CommandContext, store: Store<EntityStore>, ref: Ref<EntityStore>, player: PlayerRef, world: World) {
+            Crity.makeDefault(PlayerLook.saved(store, ref))
+            context.sendMessage(Message.translation("server.crity.defaults.done"))
         }
     }
 }
+
+internal fun isAdmin(player: PlayerRef): Boolean = PermissionsModule.get().hasPermission(player.uuid, ADMIN)
+
+internal const val ADMIN = "crity.admin"

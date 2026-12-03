@@ -1,63 +1,100 @@
 package com.yetazero.crity
 
+import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
+import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems
 import com.hypixel.hytale.server.core.plugin.JavaPlugin
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit
-import com.yetazero.crity.compat.CrityDiagnostics
-import com.yetazero.crity.compat.CritySession
-import com.yetazero.crity.compat.ServerCompatibility
-import java.util.logging.Level
-import java.util.logging.Logger
+import com.hypixel.hytale.server.core.universe.PlayerRef
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import com.yetazero.crity.aim.AimState
+import com.yetazero.crity.aim.Aims
+import com.yetazero.crity.aim.ShotTraces
+import com.yetazero.crity.aim.TraceFlights
+import com.yetazero.crity.aim.TraceHits
+import com.yetazero.crity.aim.TraceLaunches
+import com.yetazero.crity.command.CrityCommand
+import com.yetazero.crity.damage.DamageNumbers
+import com.yetazero.crity.damage.EntityTexts
+import com.yetazero.crity.damage.SendEntityTexts
+import com.yetazero.crity.heal.HealNumbers
+import com.yetazero.crity.heal.HealPending
+import com.yetazero.crity.health.FadeBars
+import com.yetazero.crity.health.HitBars
+import com.yetazero.crity.health.ShownBar
+import com.yetazero.crity.highlight.Boxes
+import com.yetazero.crity.highlight.GlowEffects
+import com.yetazero.crity.highlight.HighlightFade
+import com.yetazero.crity.highlight.HighlightHits
+import com.yetazero.crity.highlight.Highlighted
+import com.yetazero.crity.highlight.NoteGlowRenewals
+import com.yetazero.crity.highlight.SendGlowEffects
+import com.yetazero.crity.panel.PanelPreview
+import com.yetazero.crity.reticle.Reticles
+import com.yetazero.crity.reticle.ShownReticle
+import com.yetazero.crity.settings.Crity
+import com.yetazero.crity.settings.OldSettings
+import com.yetazero.crity.settings.PlayerLook
+import com.yetazero.crity.settings.ServerLooks
+import com.yetazero.crity.zoom.ZoomState
+import com.yetazero.crity.zoom.Zooms
 
 class CrityPlugin(init: JavaPluginInit) : JavaPlugin(init) {
-    private val log = Logger.getLogger("Crity")
-    private var session: CritySession? = null
+    private val looks = withConfig("Crity", ServerLooks.CODEC)
 
     override fun setup() {
-        guarded {
-            CrityDiagnostics.version = manifest.version.toString()
-            val build = try { ServerCompatibility.read(JavaPlugin::class.java) } catch (_: Exception) { null }
-            CrityDiagnostics.serverBuild = build
-            log.info(ServerCompatibility.describe(build))
-            val runtime = Class.forName("com.yetazero.crity.compat.CrityRuntime", true, javaClass.classLoader)
-                .getConstructor(JavaPlugin::class.java).newInstance(this) as CritySession
-            session = runtime
-            runtime.setup()
+        Crity.use(looks)
+        val entities = entityStoreRegistry
+        PlayerLook.TYPE = entities.registerComponent(PlayerLook::class.java, "Crity", PlayerLook.CODEC)
+        ShownBar.TYPE = entities.registerComponent(ShownBar::class.java) { ShownBar() }
+        Highlighted.TYPE = entities.registerComponent(Highlighted::class.java) { Highlighted() }
+        GlowEffects.TYPE = entities.registerResource(GlowEffects::class.java) { GlowEffects() }
+        ShownReticle.TYPE = entities.registerComponent(ShownReticle::class.java) { ShownReticle() }
+        ZoomState.TYPE = entities.registerComponent(ZoomState::class.java) { ZoomState() }
+        AimState.TYPE = entities.registerComponent(AimState::class.java) { AimState() }
+        HealPending.TYPE = entities.registerComponent(HealPending::class.java) { HealPending() }
+        EntityTexts.TYPE = entities.registerResource(EntityTexts::class.java) { EntityTexts() }
+        if (EntityStore.REGISTRY.hasSystemClass(DamageSystems.EntityUIEvents::class.java)) EntityStore.REGISTRY.unregisterSystem(DamageSystems.EntityUIEvents::class.java)
+        entities.registerSystem(DamageNumbers())
+        entities.registerSystem(SendEntityTexts())
+        entities.registerSystem(HitBars())
+        entities.registerSystem(FadeBars())
+        entities.registerSystem(HighlightHits())
+        entities.registerSystem(HighlightFade())
+        entities.registerSystem(NoteGlowRenewals())
+        entities.registerSystem(SendGlowEffects())
+        entities.registerSystem(Aims())
+        entities.registerSystem(TraceLaunches())
+        entities.registerSystem(TraceFlights())
+        entities.registerSystem(TraceHits())
+        entities.registerSystem(Boxes())
+        entities.registerSystem(Reticles())
+        entities.registerSystem(PanelPreview())
+        entities.registerSystem(Zooms())
+        entities.registerSystem(HealNumbers())
+        commandRegistry.registerCommand(CrityCommand())
+        eventRegistry.registerGlobal(PlayerReadyEvent::class.java) { event -> keepOldLook(event) }
+        eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) { event ->
+            Crity.sharing.forget(event.playerRef.uuid)
+            ShotTraces.forget(event.playerRef.uuid)
         }
     }
 
     override fun start() {
-        guarded { session?.start() }
+        Crity.save()
     }
 
     override fun shutdown() {
-        closeSession()
+        val registry = EntityStore.REGISTRY
+        if (!registry.isShutdown && !registry.hasSystemClass(DamageSystems.EntityUIEvents::class.java)) registry.registerSystem(DamageSystems.EntityUIEvents())
     }
 
-    private fun guarded(action: () -> Unit) {
-        try {
-            action()
-        } catch (error: Throwable) {
-            failed(error)
-        }
-    }
-
-    private fun failed(error: Throwable) {
-        CrityDiagnostics.recordBootstrapFailure(error)
-        log.log(Level.WARNING, "[Crity][diagnostic] bootstrap FAILED: ${error.javaClass.name}: ${error.message}. " +
-            "Crity is shutting down its own integration; the world and every other mod are unaffected. " +
-            "Please install a compatible Crity update, or paste this line with the stack trace below when reporting the issue.", error)
-        closeSession()
-    }
-
-    private fun closeSession() {
-        val previous = session ?: return
-        session = null
-        try {
-            previous.close()
-        } catch (e: LinkageError) {
-            log.log(Level.WARNING, "Crity integration cleanup failed.", e)
-        } catch (e: Exception) {
-            log.log(Level.WARNING, "Crity integration cleanup failed.", e)
+    private fun keepOldLook(event: PlayerReadyEvent) {
+        val ref = event.playerRef
+        ref.store.externalData.world.execute {
+            if (!ref.isValid || ref.store.getComponent(ref, PlayerLook.TYPE) != null) return@execute
+            val player = ref.store.getComponent(ref, PlayerRef.getComponentType()) ?: return@execute
+            OldSettings.of(player.uuid)?.let { PlayerLook.keep(ref.store, ref, it) }
         }
     }
 }
