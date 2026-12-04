@@ -21,7 +21,7 @@ Every player picks their own look in a settings panel, in any of the game's eigh
 
 ## Installation
 
-Crity 4 supports **Hytale 0.8.0-pre.7**.
+Crity 4 supports **Hytale 0.8.0-pre.7 & pre.8**.
 
 1. Download the Crity JAR from [Releases](https://github.com/yetazero/crity/releases/latest).
 2. Stop your world or server and put the JAR in its `Mods` folder, replacing any older Crity JAR.
