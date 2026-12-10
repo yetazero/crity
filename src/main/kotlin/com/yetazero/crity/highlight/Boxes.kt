@@ -24,13 +24,13 @@ import com.yetazero.crity.settings.BoxesOn
 import com.yetazero.crity.settings.HighlightLook
 import com.yetazero.crity.settings.HighlightStyle
 import com.yetazero.crity.settings.PlayerLook
+import com.yetazero.crity.watch.Module
+import com.yetazero.crity.watch.Watch
 import org.joml.Matrix4d
 import org.joml.Vector3d
 import org.joml.Vector3dc
 import org.joml.Vector3f
 import java.util.PriorityQueue
-import com.yetazero.crity.watch.Module
-import com.yetazero.crity.watch.Watch
 
 class Boxes : EntityTickingSystem<EntityStore>() {
     private val query = Query.and(PlayerRef.getComponentType(), EntityViewer.getComponentType(), TransformComponent.getComponentType())

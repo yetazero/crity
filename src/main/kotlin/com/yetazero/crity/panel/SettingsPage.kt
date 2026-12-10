@@ -18,11 +18,12 @@ import com.yetazero.crity.health.HealthLayout
 import com.yetazero.crity.settings.Crity
 import com.yetazero.crity.settings.Feature
 import com.yetazero.crity.settings.Look
+import com.yetazero.crity.settings.Parts
 import com.yetazero.crity.settings.Placement
 import com.yetazero.crity.settings.PlayerLook
-import com.yetazero.crity.settings.Preset
 import com.yetazero.crity.settings.Rule
 import com.yetazero.crity.settings.ServerLooks
+import com.yetazero.crity.settings.Styles
 import com.yetazero.crity.watch.Budget
 import com.yetazero.crity.watch.Health
 import com.yetazero.crity.watch.Module
@@ -43,7 +44,7 @@ class SettingsPage(player: PlayerRef, saved: Look) : InteractiveCustomUIPage<Pag
     private var elapsedMs = 0L
     private var shownFrame = 0
     private var lastStep = -1L
-    private val budget = Budget(EVENTS_AT_ONCE, EVENTS_PER_SECOND)
+    private val budget = Budget(Crity.tuning.panelEventsAtOnce, Crity.tuning.panelEventsPerSecond)
 
     override fun build(ref: Ref<EntityStore>, ui: UICommandBuilder, events: UIEventBuilder, store: Store<EntityStore>) {
         ui.append("Crity/Settings.ui")
@@ -79,7 +80,7 @@ class SettingsPage(player: PlayerRef, saved: Look) : InteractiveCustomUIPage<Pag
                 }
                 "ServerRule" -> {
                     check(admin())
-                    Crity.setRule(checkNotNull(Feature.named(checkNotNull(event.path))), Rule.valueOf(checkNotNull(event.choice)))
+                    Crity.setRule(checkNotNull(Parts.named(checkNotNull(event.path))), Rule.valueOf(checkNotNull(event.choice)))
                     refresh()
                 }
                 "ServerLookOpen", "ServerLookClose" -> {
@@ -122,7 +123,7 @@ class SettingsPage(player: PlayerRef, saved: Look) : InteractiveCustomUIPage<Pag
                 }
                 "PresetApply" -> {
                     check(Fields.open(Feature.PRESETS, free()))
-                    draft.replace(Preset.valueOf(event.value()).look())
+                    draft.replace(Styles.look(event.value().also { check(it in Styles.choices.ids) }))
                     rule = draft.current.damage.rules.firstOrNull()?.id
                     refresh()
                 }
@@ -290,6 +291,7 @@ class SettingsPage(player: PlayerRef, saved: Look) : InteractiveCustomUIPage<Pag
         }
         val layout = HealthLayout(draft.current.health)
         ui.clear("#FullHud").appendInline("#FullHud", layout.markup(outlined = true))
+        layout.dress(ui, "#FullHud")
         ui.set("#FullHud #HealthText.Text", layout.text(65f, 100f))
         layout.fill(ui, "#FullHud", 0.65f, 0.9f)
         PanelView.sampleInfo(ui, layout, "#FullHud")
@@ -310,8 +312,6 @@ class SettingsPage(player: PlayerRef, saved: Look) : InteractiveCustomUIPage<Pag
 
     companion object {
         private val STILL_TABS = setOf(Tab.RETICLE, Tab.ZOOM, Tab.AIM)
-        private const val EVENTS_AT_ONCE = 60
-        private const val EVENTS_PER_SECOND = 30
         private const val EDGE = 24
         private const val PANEL_WIDTH = 710
         private const val PANEL_HEIGHT = 310

@@ -14,6 +14,8 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import com.yetazero.crity.api.CrityEvent
+import com.yetazero.crity.api.CrityTargetBarEvent
 import com.yetazero.crity.settings.PlayerLook
 import com.yetazero.crity.settings.Show
 import com.yetazero.crity.watch.Module
@@ -34,14 +36,21 @@ class HitBars : DamageEventSystem() {
             if (look.healthBar != Show.CRITY) return
             val health = chunk.getComponent(index, EntityStatMap.getComponentType())?.get(DefaultEntityStatTypes.getHealth()) ?: return
             if (!health.get().isFinite() || !health.max.isFinite() || health.max <= 0f) return
+            val target = chunk.getReferenceTo(index)
+            val event = CrityEvent.fire { CrityTargetBarEvent(attacker, target, TargetInfo.name(buffer, target)) }
+            if (event?.isCancelled == true) return
             val shown = buffer.getComponent(attacker, ShownBar.TYPE)?.bar
             val bar = shown ?: TargetBar(playerRef, look.health).also {
                 player.hudManager.addCustomHud(playerRef, it)
                 buffer.putComponent(attacker, ShownBar.TYPE, ShownBar(it))
             }
             bar.restyle(look.health)
-            val target = chunk.getReferenceTo(index)
-            bar.hit(target, if (bar.target == target) null else TargetInfo.name(buffer, target), health.get(), health.max, damage.amount)
+            val name = when {
+                event != null -> event.name
+                bar.target == target -> bar.name
+                else -> TargetInfo.name(buffer, target)
+            }
+            bar.hit(target, name, health.get(), health.max, damage.amount)
         }
     }
 }

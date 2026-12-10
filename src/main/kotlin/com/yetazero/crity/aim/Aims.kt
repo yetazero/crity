@@ -17,9 +17,10 @@ import com.yetazero.crity.panel.SettingsPage
 import com.yetazero.crity.settings.AimLook
 import com.yetazero.crity.settings.OnTarget
 import com.yetazero.crity.settings.PlayerLook
-import kotlin.math.roundToLong
 import com.yetazero.crity.watch.Module
 import com.yetazero.crity.watch.Watch
+import kotlin.math.roundToLong
+import com.yetazero.crity.settings.Crity
 
 class AimState : Component<EntityStore> {
     var heldSeconds: Float? = null
@@ -77,7 +78,7 @@ class Aims : EntityTickingSystem<EntityStore>() {
             aim.heldSeconds = Aiming.heldSeconds(manager, aim.heldSeconds, dt)
             val stepMs = (dt * 1000).roundToLong()
             aim.sinceSolveMs += stepMs
-            if (aim.sinceSolveMs >= SOLVE_MS) {
+            if (aim.sinceSolveMs >= Crity.tuning.aimSolveMs) {
                 aim.sinceSolveMs = 0
                 solve(buffer, store, ref, profile, look.aim.range.toDouble(), aim)
             }
@@ -114,7 +115,7 @@ class Aims : EntityTickingSystem<EntityStore>() {
         val eyeLook = TargetUtil.getLook(ref, buffer)
         val paths = volley.map { Aiming.path(buffer, store.externalData.world, ref, it, eyeLook.position, eyeLook.direction, look.range.toDouble()) }
         aim.sinceArcMs += stepMs
-        if (!ShotArcs.changed(aim.arc, paths) && aim.sinceArcMs < ShotArcs.REDRAW_SECONDS * 1000) return
+        if (!ShotArcs.changed(aim.arc, paths) && aim.sinceArcMs < Crity.tuning.arcRedrawSeconds * 1000) return
         ShotArcs.draw(playerRef, eyeLook.position, paths, volley.first().blast?.radius, look.zoneColor)
         aim.arc = paths
         aim.sinceArcMs = 0
@@ -142,8 +143,4 @@ class Aims : EntityTickingSystem<EntityStore>() {
     )
 
     private fun tenth(degrees: Double) = Math.round(degrees * 10) / 10.0
-
-    private companion object {
-        const val SOLVE_MS = 66L
-    }
 }

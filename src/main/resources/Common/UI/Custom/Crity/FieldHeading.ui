@@ -1,0 +1,8 @@
+Group {
+  Anchor: (Height: 34, Top: 6, Bottom: 2);
+  Padding: (Horizontal: 6);
+  Label #Label {
+    Anchor: (Full: 0);
+    Style: (FontSize: 13, TextColor: #8fa3b8, RenderBold: true, RenderUppercase: true, VerticalAlignment: Center);
+  }
+}

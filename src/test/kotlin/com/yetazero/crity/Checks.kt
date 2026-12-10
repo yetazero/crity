@@ -1,14 +1,43 @@
 package com.yetazero.crity
 
 import com.google.gson.JsonParser
+import com.hypixel.hytale.codec.ExtraInfo
+import com.hypixel.hytale.component.Ref
+import com.hypixel.hytale.component.Store
+import com.hypixel.hytale.math.shape.Box
+import com.hypixel.hytale.server.core.Message
+import com.hypixel.hytale.server.core.modules.projectile.config.StandardPhysicsConfig
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import com.yetazero.crity.aim.AimPanel
+import com.yetazero.crity.aim.AimStatus
+import com.yetazero.crity.aim.AimView
+import com.yetazero.crity.aim.Aiming
+import com.yetazero.crity.aim.Body
+import com.yetazero.crity.aim.Flight
+import com.yetazero.crity.aim.Launch
+import com.yetazero.crity.aim.Shot
+import com.yetazero.crity.aim.Spawn
+import com.yetazero.crity.api.BarSkin
+import com.yetazero.crity.api.CrityAddon
+import com.yetazero.crity.api.CrityTextEvent
+import com.yetazero.crity.api.TextContext
+import com.yetazero.crity.api.TextPlaceholder
+import com.yetazero.crity.command.CrityCommand
 import com.yetazero.crity.damage.DamageText
-import com.yetazero.crity.damage.Streak
 import com.yetazero.crity.damage.Hit
 import com.yetazero.crity.damage.HitLadder
 import com.yetazero.crity.damage.HitRatio
+import com.yetazero.crity.damage.HitTags
+import com.yetazero.crity.damage.Placeholders
+import com.yetazero.crity.damage.Refusal
+import com.yetazero.crity.damage.Streak
+import com.yetazero.crity.damage.TextAnimations
+import com.yetazero.crity.damage.TextStyle
 import com.yetazero.crity.heal.HealNumbers
+import com.yetazero.crity.health.BarSkins
+import com.yetazero.crity.health.EffectIcons
 import com.yetazero.crity.health.HealthLayout
 import com.yetazero.crity.health.ShownEffect
 import com.yetazero.crity.health.TargetInfo
@@ -16,69 +45,63 @@ import com.yetazero.crity.panel.Draft
 import com.yetazero.crity.panel.Field
 import com.yetazero.crity.panel.Fields
 import com.yetazero.crity.panel.Kind
+import com.yetazero.crity.panel.PageEvent
 import com.yetazero.crity.panel.PanelView
-import com.yetazero.crity.panel.ReticleSlot
 import com.yetazero.crity.panel.PreviewTarget
+import com.yetazero.crity.panel.ReticleSlot
 import com.yetazero.crity.panel.Tab
 import com.yetazero.crity.reticle.ReticleDrawing
-import com.yetazero.crity.settings.BarStyle
-import com.yetazero.crity.settings.HealthLook
+import com.yetazero.crity.reticle.ReticleShapes
+import com.yetazero.crity.settings.Addons
 import com.yetazero.crity.settings.AimLook
+import com.yetazero.crity.settings.BarStyle
 import com.yetazero.crity.settings.BoxesOn
+import com.yetazero.crity.settings.ColorRule
 import com.yetazero.crity.settings.Crity
+import com.yetazero.crity.settings.DamageLook
 import com.yetazero.crity.settings.Feature
+import com.yetazero.crity.settings.HealthLook
+import com.yetazero.crity.settings.HighlightLook
+import com.yetazero.crity.settings.Limit
+import com.yetazero.crity.settings.Limits
 import com.yetazero.crity.settings.Look
 import com.yetazero.crity.settings.Merge
-import com.yetazero.crity.settings.OnTarget
 import com.yetazero.crity.settings.OldSettings
+import com.yetazero.crity.settings.OnTarget
 import com.yetazero.crity.settings.Orientation
+import com.yetazero.crity.settings.Parts
 import com.yetazero.crity.settings.Preset
 import com.yetazero.crity.settings.ReticleDesign
 import com.yetazero.crity.settings.ReticleShape
 import com.yetazero.crity.settings.Section
-import com.yetazero.crity.settings.ColorRule
-import com.yetazero.crity.settings.DamageLook
-import com.yetazero.crity.settings.HighlightLook
-import com.yetazero.crity.panel.PageEvent
-import com.yetazero.crity.watch.Watch
-import com.yetazero.crity.watch.Module
-import com.yetazero.crity.watch.Budget
 import com.yetazero.crity.settings.ServerLooks
 import com.yetazero.crity.settings.SharedLook
-import com.yetazero.crity.settings.SharingLimits
 import com.yetazero.crity.settings.Sharing
+import com.yetazero.crity.settings.SharingLimits
 import com.yetazero.crity.settings.Show
+import com.yetazero.crity.settings.Styles
+import com.yetazero.crity.settings.cleanText
 import com.yetazero.crity.settings.document
 import com.yetazero.crity.settings.read
+import com.yetazero.crity.watch.Budget
+import com.yetazero.crity.watch.Module
+import com.yetazero.crity.watch.Watch
 import com.yetazero.crity.zoom.Zooms
-import com.hypixel.hytale.codec.ExtraInfo
-import com.hypixel.hytale.server.core.Message
-import com.hypixel.hytale.math.shape.Box
-import com.hypixel.hytale.server.core.modules.projectile.config.StandardPhysicsConfig
-import com.yetazero.crity.aim.AimPanel
-import com.yetazero.crity.aim.AimStatus
-import com.yetazero.crity.aim.AimView
-import com.yetazero.crity.command.CrityCommand
-import com.yetazero.crity.aim.Aiming
-import com.yetazero.crity.aim.Body
-import com.yetazero.crity.aim.Flight
-import com.yetazero.crity.aim.Launch
-import com.yetazero.crity.aim.Spawn
-import com.yetazero.crity.aim.Shot
-import org.bson.BsonDocument
-import org.bson.BsonInt32
-import org.bson.BsonValue
-import org.joml.Vector3d
 import java.nio.file.Files
-import kotlin.math.abs
 import java.nio.file.Path
 import java.util.UUID
+import kotlin.math.abs
 import kotlin.random.Random
+import org.bson.BsonDocument
+import org.bson.BsonInt32
+import org.bson.BsonString
+import org.bson.BsonValue
+import org.joml.Vector3d
 
 private val RESOURCES = Path.of("src/main/resources")
 
 fun main() {
-    val checks = listOf(::settings, ::damage, ::health, ::reticle, ::panel, ::oldSettings, ::zoom, ::heal, ::merging, ::onTarget, ::targetInfo, ::aiming, ::features, ::sharing, ::presets, ::translations, ::commands, ::documents, ::screens, ::abuse)
+    val checks = listOf(::settings, ::damage, ::health, ::reticle, ::panel, ::oldSettings, ::zoom, ::heal, ::merging, ::onTarget, ::targetInfo, ::aiming, ::features, ::sharing, ::api, ::presets, ::translations, ::commands, ::documents, ::screens, ::abuse, ::extensions)
     for (check in checks) {
         try {
             check()
@@ -143,7 +166,7 @@ private fun damage() {
 private fun health() {
     for (style in BarStyle.entries) for (orientation in Orientation.entries) {
         val look = Look().health.apply {
-            this.style = style
+            this.style = style.name
             this.orientation = orientation
         }
         val layout = HealthLayout(look)
@@ -200,7 +223,7 @@ private fun panel() {
     }
     check(Fields.of(Tab.HEALTH, ReticleSlot.MELEE, Look().apply { healthBar = Show.GAME }, false).size == 1)
     check(Fields.of(Tab.HEALTH, ReticleSlot.MELEE, look, false).none { it.key == "segments" })
-    check(Fields.of(Tab.HEALTH, ReticleSlot.MELEE, Look().apply { health.style = BarStyle.SEGMENTED }, false).any { it.key == "segments" })
+    check(Fields.of(Tab.HEALTH, ReticleSlot.MELEE, Look().apply { health.style = BarStyle.SEGMENTED.name }, false).any { it.key == "segments" })
     val draft = Draft(look)
     val id = draft.addRule("Big Hits!")
     check(id == "bighits" && draft.current.damage.rules.first().id == id && draft.dirty)
@@ -213,7 +236,7 @@ private fun panel() {
     val ranged = Fields.of(Tab.RETICLE, ReticleSlot.RANGED, Look().apply { reticle.enabled = true }, false).first { it.key == "shape" }
     val target = Look().apply { reticle.enabled = true }
     ranged.set(target, "STAR")
-    check(target.reticle.ranged.shape == ReticleShape.STAR && target.reticle.melee.shape == ReticleShape.CROSS)
+    check(target.reticle.ranged.shape == ReticleShape.STAR.name && target.reticle.melee.shape == ReticleShape.CROSS.name)
     for (tab in Tab.entries) {
         val each = UICommandBuilder()
         PanelView.preview(each, look, tab)
@@ -232,6 +255,8 @@ private fun panel() {
 }
 
 private fun oldSettings() {
+    val worn = Look.CODEC.document(Look()).append("Skins", BsonDocument("Weapon_Daggers_Iron", BsonString("https://example.com/a.zip")))
+    check(Look.CODEC.read(worn).sameAs(Look())) { "a look saved while Crity had weapon skins still reads" }
     val entry = JsonParser.parseString("""
         {"damage":"DEFAULT","health":"OFF","visual":{
           "damage":{"color":"#112233","format":"{amount}!","decimals":1,"randomAngle":false,"template":"CrityCombatRise",
@@ -244,15 +269,19 @@ private fun oldSettings() {
     check(look.damageNumbers == Show.GAME && look.healthBar == Show.HIDDEN)
     check(look.damage.color == "#112233" && look.damage.text == "{amount}!" && !look.damage.spread)
     check(look.damage.animation == "CrityCombatRise" && look.damage.rules.single().text == "BIG {amount}")
-    check(look.health.length == 300 && look.health.style == BarStyle.SEGMENTED && look.health.reverse && look.health.visibleMs == 2000)
+    check(look.health.length == 300 && look.health.style == BarStyle.SEGMENTED.name && look.health.reverse && look.health.visibleMs == 2000)
     check(look.highlight.enabled && look.highlight.boxRange == 20 && look.highlight.glowMs == 1500)
-    check(look.reticle.enabled && look.reticle.ranged.shape == ReticleShape.STAR && look.reticle.ranged.shiftRight == 3 && look.reticle.ranged.width == 120)
+    check(look.reticle.enabled && look.reticle.ranged.shape == ReticleShape.STAR.name && look.reticle.ranged.shiftRight == 3 && look.reticle.ranged.width == 120)
 }
 
 private fun zoom() {
     val look = Look().zoom
     check(Zooms.asset(look) == "Crity_Zoom_4" && Zooms.asset(look.apply { strength = 1.5f }) == "Crity_Zoom_1_5")
     check(Zooms.nearest(3.4f) == 3f && Zooms.nearest(9.5f) == 10f)
+    val keyOnly = Look().apply { zoom.onCrouch = false }
+    check(!Look.CODEC.read(Look.CODEC.document(keyOnly)).zoom.onCrouch && Look().zoom.onCrouch)
+    val slot = ReticleSlot.entries.first()
+    check(Fields.of(Tab.ZOOM, slot, keyOnly, true).none { it.key == "tapMs" } && Fields.of(Tab.ZOOM, slot, Look(), true).any { it.key == "tapMs" })
     for (strength in Zooms.STRENGTHS) {
         val name = Zooms.asset(Look().zoom.apply { this.strength = strength })
         check(Files.exists(RESOURCES.resolve("Server/Item/RootInteractions/Crity/$name.json"))) { name }
@@ -269,12 +298,12 @@ private fun heal() {
 
 private fun merging() {
     val look = Look().damage.apply { merge = Merge.TOTAL; mergeMs = 500 }
-    val total = Streak(look, null, Show.CRITY)
+    val total = Streak(look, TextStyle(null, Show.CRITY))
     check(total.hit(Hit(12f, 0.3f)) == 12f && total.hit(Hit(35f, 0.95f)) == null && total.advance(499) == null && total.advance(1) == 47f)
     check(total.hit(Hit(56f, 0.5f)) == null && total.advance(500) == 103f && total.advance(500) == null && total.over)
-    val both = Streak(Look().damage.apply { merge = Merge.BOTH; mergeMs = 400 }, null, Show.CRITY)
+    val both = Streak(Look().damage.apply { merge = Merge.BOTH; mergeMs = 400 }, TextStyle(null, Show.CRITY))
     check(both.hit(Hit(9f, 0.2f)) == null && both.advance(400) == null && both.over) { "a single hit should not show a total next to itself" }
-    val pair = Streak(Look().damage.apply { merge = Merge.BOTH; mergeMs = 400 }, null, Show.CRITY)
+    val pair = Streak(Look().damage.apply { merge = Merge.BOTH; mergeMs = 400 }, TextStyle(null, Show.CRITY))
     check(pair.hit(Hit(9f, 0.2f)) == null && pair.hit(Hit(4f, 0.1f)) == null && pair.advance(400) == 13f)
     check(DamageText.total(103.7f, total.strongest, look).text == "104")
     check(DamageText.total(103f, total.strongest, look).rgb == 0xff3838) { "the total should take the color of its strongest hit" }
@@ -307,7 +336,7 @@ private fun targetInfo() {
     bar.showEffect("Stun", true)
     check(bar.effectShown("Stun") && !bar.effectShown("Burn") && bar.hiddenEffects == "Burn")
     check(HealthLook.CODEC.read(HealthLook.CODEC.document(bar)).hiddenEffects == "Burn")
-    check(Fields.of(Tab.HEALTH, ReticleSlot.MELEE, Look(), false).any { it.key == "effectStun" })
+    check(Fields.of(Tab.HEALTH, ReticleSlot.MELEE, Look(), false).any { it.key == "effect.Stun" })
     val folder = RESOURCES.resolve("Common/UI/Custom/Crity/Effects")
     for (icon in TargetInfo.ICONS) check(Files.exists(folder.resolve("$icon.ui")) && Files.exists(folder.resolve("$icon.png"))) { "no icon for $icon" }
     val named = UICommandBuilder()
@@ -364,15 +393,17 @@ private fun aiming() {
 
 private fun features() {
     check(Feature.of("target_reticle") == Feature.TARGET_RETICLE && Feature.of("aim") == Feature.AIM && Feature.of("nope") == null)
-    check(Feature.named("all") == Feature.entries && Feature.named("section.health") == Section.HEALTH.features && Feature.named("section.nope") == null)
+    check(Parts.named("all") == Parts.entries && Parts.named("section.health") == Section.HEALTH.features && Parts.named("section.nope") == null)
     val look = Preset.VIVID.look().apply { damage.merge = Merge.BOTH; reticle.onTarget = OnTarget.OWN; highlight.boxesOn = BoxesOn.NEARBY; aim.arc = true }
     Feature.entries.forEach { it.restrict(look) }
     check(look.damageNumbers == Show.GAME && look.healthBar == Show.GAME && look.damage.merge == Merge.OFF && look.damage.rules.isEmpty())
     check(!look.health.showName && !look.health.showEffects && !look.highlight.enabled && look.highlight.boxesOn == BoxesOn.TARGET)
     check(!look.reticle.enabled && look.reticle.onTarget == OnTarget.OFF && !look.aim.enabled && !look.aim.arc && !look.zoom.enabled && !look.heal.enabled)
-    val server = ServerLooks().apply { disabled = setOf(Feature.AIM, Feature.NEARBY_BOXES, Feature.BAR_PLACEMENT); locked = setOf(Feature.TARGET_NAME, Feature.AIM, Feature.SHARING) }
+    val server = ServerLooks().apply { disabled = setOf("aim", "nearbyboxes", "barplacement", "someaddon"); locked = setOf("targetname", "aim", "sharing", "otheraddon") }
     server.clean()
-    check(server.disabled == setOf(Feature.AIM, Feature.NEARBY_BOXES) && server.locked == setOf(Feature.TARGET_NAME)) { "a rule a part does not allow is dropped" }
+    check(server.disabled == setOf("aim", "nearbyboxes", "someaddon") && server.locked == setOf("targetname", "otheraddon")) {
+        "a rule a part does not allow is dropped, and parts of addons not loaded yet are kept"
+    }
     val stored = ServerLooks.CODEC.read(ServerLooks.CODEC.document(server))
     check(stored.disabled == server.disabled && stored.locked == server.locked)
     check(Crity.allowed(look) === look) { "with nothing switched off a look is used as it is" }
@@ -386,14 +417,14 @@ private fun features() {
 private fun locks() {
     val server = Preset.VIVID.look().apply { damage.merge = Merge.BOTH; reticle.enabled = true; reticle.onTarget = OnTarget.OWN; aim.arc = false }
     val player = Look().apply { damage.merge = Merge.TOTAL; damage.color = "#010203"; health.showName = false; health.color = "#020304"; aim.gap = 12 }
-    val numbers = Feature.lock(player, server, setOf(Feature.DAMAGE_NUMBERS))
+    val numbers = Parts.lock(player, server, setOf(Feature.DAMAGE_NUMBERS))
     check(numbers.damage.color == server.damage.color && numbers.damage.merge == Merge.TOTAL && numbers.damage.rules.size == player.damage.rules.size)
     check(player.damage.color == "#010203") { "locking works on a copy" }
-    val named = Feature.lock(player, server, setOf(Feature.TARGET_NAME))
+    val named = Parts.lock(player, server, setOf(Feature.TARGET_NAME))
     check(named.health.showName == server.health.showName && named.health.color == "#020304")
-    val tapes = Feature.lock(player, server, setOf(Feature.AIM))
+    val tapes = Parts.lock(player, server, setOf(Feature.AIM))
     check(tapes.aim.gap == server.aim.gap && tapes.aim.arc)
-    check(Feature.lock(Look().apply { damage.merge = Merge.TOTAL; reticle.target.size = 30 }, server, Feature.entries.toSet()).sameAs(server)) {
+    check(Parts.lock(Look().apply { damage.merge = Merge.TOTAL; reticle.target.size = 30 }, server, Feature.entries.toSet()).sameAs(server)) {
         "locking every part leaves nothing of the player's own look"
     }
     check(Feature.entries.filterNot { it.lockable } == listOf(Feature.PRESETS, Feature.SHARING))
@@ -415,12 +446,32 @@ private fun owners() {
             Kind.NUMBER -> listOf(field.min.toString(), field.max.toString())
             Kind.COLOR -> listOf("#123456")
             Kind.TEXT -> listOf(field.value(Look()) + "!")
-            Kind.OFF, Kind.LOCKED -> emptyList()
+            Kind.HEADING, Kind.OFF, Kind.LOCKED -> emptyList()
         }.map { value -> Look().also { field.set(it, value); it.clean() } }.firstOrNull { !it.sameAs(Look()) }
         checkNotNull(changed) { "${field.key} changes nothing" }
         val paths = leaves(Look.CODEC.document(changed)).filter { (path, value) -> plain[path] != value }.keys
         check(paths.isNotEmpty() && paths.all(feature::owns)) { "${field.key} under $feature changes $paths" }
     }
+}
+
+private fun api() {
+    TargetInfo.choose("Mod_Shocked", "Stun")
+    check(TargetInfo.icon("Mod_Shocked", null, true) == "Stun") { "a chosen effect icon was not used" }
+    TargetInfo.choose("Burn_Tutorial", null)
+    check(TargetInfo.icon("Burn_Tutorial", "UI/StatusEffects/Burn.png", true) == null) { "a hidden effect still showed" }
+    TargetInfo.forget("Burn_Tutorial")
+    TargetInfo.forget("Mod_Shocked")
+    check(TargetInfo.icon("Burn_Tutorial", null, true) == "Burn" && TargetInfo.icon("Mod_Shocked", null, true) == null)
+    check(runCatching { TargetInfo.choose("Mod_Shocked", "Sparkles") }.isFailure) { "an icon Crity does not have was accepted" }
+    val server = ServerLooks()
+    val sharing = Sharing({ server }) {}
+    val player = UUID.randomUUID()
+    check(sharing.offer("ModPvp", Look(), true) && server.shared.getValue("ModPvp").featured)
+    check(!sharing.share("ModPvp", Look(), player, false, 0).done) { "a player took over a look a mod offers" }
+    check(sharing.share("Mine", Look(), player, false, 0).done && !sharing.offer("Mine", Look(), false)) { "a mod replaced a player's look" }
+    check(!sharing.withdraw("Mine") && sharing.withdraw("ModPvp") && "ModPvp" !in server.shared)
+    val english = Files.readString(RESOURCES.resolve("Server/Languages/en-US/server.lang"))
+    for (refusal in Refusal.entries) check("\n" + refusal.key.removePrefix("server.") + " =" in "\n" + english) { "no text for ${refusal.key}" }
 }
 
 private fun sharing() {
@@ -589,6 +640,92 @@ private fun documents() {
             if (!texture.startsWith("../")) check(Files.exists(file.parent.resolve(texture))) { "$file: $texture" }
         }
     }
+}
+
+private fun extensions() {
+    check(Fields.all.filter { it.kind == Kind.NUMBER }.all { Fields.pathOf(it) != null }) {
+        "number fields that do not map to one setting: ${Fields.all.filter { it.kind == Kind.NUMBER && Fields.pathOf(it) == null }.map { it.key }}"
+    }
+    check("Health.Length" in Fields.numberPaths && "Reticle.Target.Size" in Fields.numberPaths && "Reticle.Melee.Size" in Fields.numberPaths)
+    val limited = Look.CODEC.document(Look().apply { health.length = 1000; highlight.brightness = 0.1f })
+    Limits.clamp(limited, mapOf("Health.Length" to Limit(100.0, 400.0), "Highlight.Brightness" to Limit(0.5, 1.0), "Nope.Missing" to Limit(0.0, 1.0)))
+    val clamped = Look.CODEC.read(limited)
+    check(clamped.health.length == 400 && clamped.highlight.brightness == 0.5f) { "limits did not clamp: ${clamped.health.length} ${clamped.highlight.brightness}" }
+    val field = Fields.all.first { it.key == "length" }.within(100.0, 400.0)
+    check(field.min == 100.0 && field.max == 400.0 && Fields.all.first { it.key == "length" }.within(-5.0, 99999.0).max == 1200.0)
+    val server = ServerLooks().apply { tuning.mostEffects = 99; tuning.reasonColor = "nope"; numberLimits["Health.Length"] = Limit(100.0, 400.0); numberLimits["bad path!"] = Limit(0.0, 1.0) }
+    server.clean()
+    check(server.tuning.mostEffects == 16 && server.tuning.reasonColor == "#a8b2bd" && server.numberLimits.keys == setOf("Health.Length"))
+    val stored = ServerLooks.CODEC.read(ServerLooks.CODEC.document(server))
+    check(stored.tuning.mostEffects == 16 && stored.numberLimits.getValue("Health.Length").max == 400.0)
+
+    ReticleShapes.choices.add("check:star", "server.crity.pick.reticleshape.star", ReticleShapes.choices["STAR"].value)
+    val drawn = ReticleDesign().apply { shape = "check:star" }
+    check(ReticleDrawing.markup(drawn) == ReticleDrawing.markup(ReticleDesign().apply { shape = ReticleShape.STAR.name })) { "a shape added by a mod is not drawn" }
+    check(ReticleDrawing.markup(ReticleDesign().apply { shape = "gone:mod" }) == ReticleDrawing.markup(ReticleDesign())) {
+        "a shape of a missing mod should fall back to the cross"
+    }
+    check(Look().apply { reticle.melee.shape = "gone:mod" }.clean().reticle.melee.shape == "gone:mod") { "a shape of a mod not loaded yet was dropped" }
+    BarSkins.choices.add("check:thin", "server.crity.pick.barstyle.slim", BarSkin(inset = 0, thickest = 3, segmented = true))
+    check(HealthLayout(Look().health.apply { style = "check:thin"; thickness = 40 }).markup().isNotEmpty())
+    check(Fields.of(Tab.HEALTH, ReticleSlot.MELEE, Look().apply { health.style = "check:thin" }, false).any { it.key == "segments" })
+
+    val rule = ColorRule().apply { id = "kills"; tag = HitTags.KILL; text = "KO {amount}" }
+    val damage = DamageLook().apply { rules = listOf(rule) }
+    check(DamageText.label(Hit(30f, 0.1f, tags = setOf(HitTags.KILL)), damage)?.text == "KO 30" && DamageText.label(Hit(30f, 0.1f), damage)?.text != "KO 30")
+    HitTags.choices.add("check:boss", "server.crity.tag.kill", Unit)
+    check(Fields.rule.first { it.key == "ruleTag" }.picks.containsAll(listOf("", HitTags.KILL, "check:boss")))
+
+    @Suppress("UNCHECKED_CAST")
+    val nobody = Ref::class.java.getConstructor(Store::class.java).newInstance(null) as Ref<EntityStore>
+    val context = TextContext(nobody, nobody, CrityTextEvent.Kind.HIT, null, 12f, "en-US")
+    var asked = 0
+    check(Placeholders.fill("{amount} plain", { asked++; context }) == "{amount} plain" && asked == 0) { "placeholders ran with none added" }
+    Placeholders.add("checkName", TextPlaceholder { "Boss" })
+    check(Placeholders.fill("{amount} on {checkName} {unknown}", { asked++; context }) == "{amount} on Boss {unknown}" && asked == 1)
+    check(runCatching { Placeholders.add("amount", TextPlaceholder { "" }) }.isFailure) { "a mod replaced a built-in placeholder" }
+    check(cleanText("{amount} on {checkName}", "x") == "{amount} on {checkName}")
+
+    val addon = CrityAddon("checkmod", "server.crity.tab.addons")
+        .toggle("loud", "server.crity.field.heal", true)
+        .number("scale", "server.crity.field.length", 0.5, 3.0, 0.5, 1.0)
+        .color("tint", "server.crity.field.barColor", "#FF0000")
+        .choice("mode", "server.crity.field.merge", mapOf("a" to "server.crity.pick.merge.off", "b" to "server.crity.pick.merge.both"), "a")
+        .text("note", "server.crity.field.damageText", "hi")
+    check(runCatching { CrityAddon("Bad Id", "x") }.isFailure && runCatching { addon.toggle("loud", "x", false) }.isFailure)
+    Addons.add(addon)
+    check(runCatching { Addons.add(CrityAddon("checkmod", "x")) }.isFailure && runCatching { Addons.add(CrityAddon("aim", "x")) }.isFailure) { "an addon took a taken id" }
+    val look = Look()
+    check(Addons.value(look, addon, "scale") == "1" && Addons.value(look, addon, "tint") == "#ff0000" && Addons.value(look, addon, "loud") == "true")
+    Addons.put(look, addon, "scale", "9")
+    Addons.put(look, addon, "mode", "zzz")
+    Addons.put(look, addon, "note", "bye")
+    check(Addons.value(look, addon, "scale") == "3" && Addons.value(look, addon, "mode") == "a" && Addons.value(look, addon, "note") == "bye")
+    val kept = Look.CODEC.read(Look.CODEC.document(look))
+    check(Addons.value(kept, addon, "scale") == "3" && Addons.value(kept, addon, "note") == "bye") { "addon settings were not saved with the look" }
+    look.extra = look.extra + ("other" to mapOf("x" to "y".repeat(400)))
+    check("x" !in look.clean().extra.getValue("other")) { "an overlong addon value was kept" }
+    val fields = Fields.of(Tab.ADDONS, ReticleSlot.MELEE, look, true)
+    check(fields.first().kind == Kind.HEADING && fields.map { it.key }.containsAll(listOf("addon.checkmod.scale", "addon.checkmod.mode")))
+    fields.first { it.key == "addon.checkmod.scale" }.set(look, "2.5")
+    check(Addons.value(look, addon, "scale") == "2.5")
+    check(addon.part in Parts.entries && Parts.of("checkmod") == addon.part && addon.part in Section.ADDONS.features && addon.part in Tab.ADDONS.features)
+    val locked = Parts.lock(look, Look(), listOf(addon.part))
+    check(Addons.value(locked, addon, "scale") == "1") { "locking an addon did not use the server's values" }
+    val switchedOff = look.copy().also(addon.part::restrict)
+    check(Addons.value(switchedOff, addon, "scale") == "1" && "checkmod" !in switchedOff.extra)
+    val ui = UICommandBuilder()
+    fields.forEachIndexed { index, each -> PanelView.row(ui, UIEventBuilder(), "#Fields", index, each, each.value(look), "field", each.key, 1) }
+    check(ui.commands.any { it.data?.contains("FieldHeading.ui") == true || it.text?.contains("FieldHeading.ui") == true })
+
+    Styles.choices.add("check:mine", "server.crity.preset.classic") { Look().apply { aim.gap = 77 } }
+    check(Styles.look("check:mine").aim.gap == 77 && Styles.look("gone").sameAs(Styles.look(Styles.FIRST)))
+    EffectIcons.choices.add("check:spark", "server.crity.field.effectStun", "Crity/Effects/Stun.ui")
+    TargetInfo.choose("Mod_Spark", "check:spark")
+    check(TargetInfo.icon("Mod_Spark", null, true) == "check:spark")
+    TargetInfo.forget("Mod_Spark")
+    TextAnimations.choices.add("CheckRise", "server.crity.pick.animation.rise", Unit)
+    check(Fields.all.first { it.key == "animation" }.picks.contains("CheckRise"))
 }
 
 private fun abuse() {

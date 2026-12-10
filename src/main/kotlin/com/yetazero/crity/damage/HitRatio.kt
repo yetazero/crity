@@ -30,6 +30,8 @@ object HitRatio {
 
     fun ladders(item: Item): Map<AttackGroup, HitLadder> = known.getOrPut(item.id) { read(item) }
 
+    fun forget() = known.clear()
+
     private fun pick(ladders: Map<AttackGroup, HitLadder>, type: InteractionType?, amount: Float): HitLadder? {
         val own = ladders.filterKeys { it.type == type }.ifEmpty { ladders }.entries.sortedBy { it.key.charged }.map { it.value }
         return own.firstOrNull { it.holds(amount) } ?: own.minByOrNull { it.distance(amount) }
@@ -89,7 +91,7 @@ object HitRatio {
                     val group = found.getOrPut(AttackGroup(type, now)) { ArrayList() }
                     add(group, interaction.damageCalculator, interaction.runTime)
                     interaction.angledDamage?.forEach { add(group, it.damageCalculator, interaction.runTime) }
-                    interaction.targetedDamage?.values?.forEach { add(group, it.damageCalculator, interaction.runTime) }
+                    interaction.targetedDamage.values.forEach { add(group, it.damageCalculator, interaction.runTime) }
                 }
                 is ProjectileInteraction -> {
                     val hit = interaction.config?.interactions?.get(InteractionType.ProjectileHit)?.let { RootInteraction.getAssetMap().getAsset(it) }

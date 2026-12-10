@@ -40,6 +40,7 @@ class CrityCommand : AbstractPlayerCommand("crity", "server.crity.commands.crity
         addSubCommand(AimCommand())
         addSubCommand(FeaturesCommand())
         addSubCommand(FeatureCommand())
+        addSubCommand(LimitCommand())
         addSubCommand(StatusCommand())
     }
 

@@ -63,6 +63,7 @@ creatures, lights glows and shows numbers on them, removes them and checks that 
 | `heal/` | Heal numbers above every entity |
 | `draw/` | Pictures turned into UI markup (reticles) |
 | `command/` | `/crity` and its subcommands |
+| `api/` | `CrityApi` and the events other mods use ([API](API.md)) |
 | `watch/` | `Watch` keeps each module's failures apart, `Budget` limits how often a player may send page events, `Health` is the admin report |
 
 ## How Crity works with the engine
@@ -117,7 +118,15 @@ middle of their box reaches past blocks that stop it.
 **Charge time.** Taken from the engine's own charge-start stamp, counted tick by tick when the stamp is missing.
 
 **Zoom.** The game's spyglass zoom interaction, started on the player and cancelled when crouch is released, so the
-player keeps every control and the camera stays the game's.
+player keeps every control and the camera stays the game's. The *Crity zoom* key is a server input action
+(`Server/InputActions/Crity_Zoom.json`) with no default key; the client sends its press and release. Holding the key, a
+double crouch and a zoom another mod asked for each start the zoom; the one asked for by a mod wins, then the key.
+
+**Events for other mods.** Crity's events are fired on the server's event bus only when something listens, so they cost
+nothing otherwise. They run inside the game's systems; the API guide tells listeners what they may do there.
+
+**Weapon caches.** Weapon profiles and hit ladders are read once per item and forgotten whenever items or interactions
+are loaded again, so a reloaded or modded weapon is read afresh.
 
 **Zoom assets.** Effect values cannot change at runtime, so every zoom strength the panel offers is its own interaction
 asset (`tools/zoom_assets.py`), eased in and out by the client through `InLerp` and `OutLerp`.

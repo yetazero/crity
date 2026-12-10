@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.yetazero.crity.damage.EntityTexts
+import com.yetazero.crity.damage.TextStyle
 import com.yetazero.crity.highlight.GlowEffects
 import com.yetazero.crity.settings.Show
 import org.joml.Vector3d
@@ -33,7 +34,7 @@ class LeakTrials : CommandBase("crityleaks", "server.crity.commands.crity") {
             }
             for ((viewer, target) in spawned.chunked(2).map { it[0] to it[1] }) {
                 glows.light(viewer, target)
-                texts.show(target, viewer, null, Show.CRITY, null)
+                texts.show(target, viewer, TextStyle(null, Show.CRITY), null)
             }
             val filled = texts.kept to glows.kept
             spawned.filter { it.isValid }.forEach { store.removeEntity(it, RemoveReason.REMOVE) }

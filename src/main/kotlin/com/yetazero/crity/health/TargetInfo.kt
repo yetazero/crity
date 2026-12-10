@@ -11,7 +11,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.npc.components.NPCComponent
 import com.yetazero.crity.settings.HealthLook
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
+import com.yetazero.crity.settings.Crity
 
 data class ShownEffect(val icon: String, val seconds: Int?)
 
@@ -31,11 +33,23 @@ object TargetInfo {
         "Mana" to listOf("mana")
     )
     private val HIDDEN = listOf("hit_interrupt", "dodge", "spectator", "camera", "cinematic", "red_flash")
-    const val MOST_EFFECTS = 8
+    private const val HIDE = ""
     val ICONS = KINDS.map { it.first } + listOf("Buff", "Debuff")
+
+    private val chosen = ConcurrentHashMap<String, String>()
+
+    fun choose(effectId: String, icon: String?) {
+        require(icon == null || EffectIcons.choices.find(icon) != null) { "unknown effect icon $icon" }
+        chosen[effectId.lowercase(Locale.ROOT)] = icon ?: HIDE
+    }
+
+    fun forget(effectId: String) {
+        chosen.remove(effectId.lowercase(Locale.ROOT))
+    }
 
     fun icon(id: String, gameIcon: String?, debuff: Boolean): String? {
         val name = id.lowercase(Locale.ROOT)
+        chosen[name]?.let { return it.takeIf { icon -> icon != HIDE } }
         if (HIDDEN.any { it in name } && "stun" !in name) return null
         KINDS.firstOrNull { (_, words) -> words.any { it in name } }?.let { return it.first }
         if (gameIcon.isNullOrBlank()) return null
@@ -49,7 +63,7 @@ object TargetInfo {
             val effect = assets.getAsset(active.entityEffectIndex) ?: return@mapNotNull null
             val icon = icon(effect.id, effect.statusEffectIcon, active.isDebuff || effect.isDebuff)?.takeIf(look::effectShown) ?: return@mapNotNull null
             ShownEffect(icon, if (active.isInfinite) null else ceil(active.remainingDuration).toInt().coerceAtLeast(1))
-        }.distinctBy { it.icon }.take(MOST_EFFECTS)
+        }.distinctBy { it.icon }.take(Crity.tuning.mostEffects)
     }
 
     fun name(store: ComponentAccessor<EntityStore>, target: Ref<EntityStore>): Message? {

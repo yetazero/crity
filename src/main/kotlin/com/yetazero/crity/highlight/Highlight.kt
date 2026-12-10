@@ -33,13 +33,16 @@ import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystem
 import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems.EntityViewer
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import com.yetazero.crity.api.CrityEvent
+import com.yetazero.crity.api.CrityHighlightEvent
 import com.yetazero.crity.settings.HighlightLook
 import com.yetazero.crity.settings.HighlightStyle
 import com.yetazero.crity.settings.PlayerLook
 import com.yetazero.crity.settings.document
-import org.bson.BsonDocument
 import com.yetazero.crity.watch.Module
 import com.yetazero.crity.watch.Watch
+import org.bson.BsonDocument
+import com.yetazero.crity.settings.Crity
 
 class Highlighted : Component<EntityStore> {
     var target: Ref<EntityStore>? = null
@@ -129,8 +132,6 @@ class GlowEffects : Resource<EntityStore> {
 
     companion object {
         const val ASSET = "CrityTargetHighlight"
-        private const val POST_COLOR = 0.3f
-        private const val THICKNESS_SCALE = 2.5f
         lateinit var TYPE: ResourceType<EntityStore, GlowEffects>
 
         private fun change(op: EffectOp): EntityEffectUpdate? =
@@ -143,9 +144,9 @@ class GlowEffects : Resource<EntityStore> {
             fun dimmed(shift: Int) = (((rgb shr shift) and 255) * look.brightness).toInt().toByte()
             val vfx = map.getAsset(index)!!.toPacket().clone().also {
                 it.highlightColor = Color(dimmed(16), dimmed(8), dimmed(0))
-                it.highlightThickness = look.thickness * THICKNESS_SCALE
+                it.highlightThickness = look.thickness * Crity.tuning.glowThicknessScale
                 it.postColor = Color((rgb shr 16).toByte(), (rgb shr 8).toByte(), rgb.toByte())
-                it.postColorOpacity = POST_COLOR * look.brightness
+                it.postColorOpacity = Crity.tuning.glowPostColor * look.brightness
                 it.opacity = 1f
             }
             return UpdateModelvfxs(UpdateType.AddOrUpdate, mapOf(index to vfx))
@@ -195,6 +196,7 @@ class HighlightHits : DamageEventSystem() {
             if (!look.enabled) return
             val target = chunk.getReferenceTo(index)
             if (target == attacker) return
+            if (CrityEvent.fire { CrityHighlightEvent(attacker, target) }?.isCancelled == true) return
             val marked = buffer.getComponent(attacker, Highlighted.TYPE) ?: Highlighted().also { buffer.putComponent(attacker, Highlighted.TYPE, it) }
             val glows = store.getResource(GlowEffects.TYPE)
             val previous = marked.target

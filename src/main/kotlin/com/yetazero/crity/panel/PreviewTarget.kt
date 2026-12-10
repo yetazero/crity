@@ -1,5 +1,7 @@
 package com.yetazero.crity.panel
 
+import com.yetazero.crity.damage.Animation
+
 object PreviewTarget {
     const val BEAT_MS = 1000L
     const val FRAME_MS = 100L

@@ -14,14 +14,15 @@ Every player picks their own look in a settings panel, in any of the game's eigh
 - **Reticles:** separate melee and ranged designs, 16 shapes, a center mark, outlines, rotation and proportions; lights up or changes when aimed at a target.
 - **Aim panel:** for bows and other ranged weapons, the distance, charge, the angle that hits and which way to turn, from the game's own projectile physics; works for lobbed shots too, and a dotted arc of the shot in the world with the explosion reach of bombs.
 - **Server rules:** for each of some thirty parts, admins choose who decides it: the players, the server look, or nobody as it is off, on a Server page only they see or by command; the same page edits the server look.
-- **Zoom:** crouch twice quickly and hold to zoom in smoothly, like a spyglass; let go to come back.
+- **Zoom:** crouch twice quickly and hold to zoom in smoothly, like a spyglass; let go to come back. Or bind *Crity zoom* to a key in the game's controls.
+- **Why no damage:** a hit that does nothing says why above the target: creative, invulnerable, PvP off or blocked.
 - **Heal numbers:** "+N" above every player and creature that heals.
 - **Settings panel:** in the style of the game's own menus, with an animated target that shows your numbers, bar and glow.
 - **Styles:** ready-made styles in one click (Yeta is the default on a new server), looks shared on the server, and sharing your own. Admins pin featured looks to the top and limit how many looks are shared.
 
 ## Installation
 
-Crity 4 supports **Hytale 0.8.0-pre.7 & pre.8**.
+Crity 4 supports **Hytale 0.9.0-pre.1** and the **0.8.0** release.
 
 1. Download the Crity JAR from [Releases](https://github.com/yetazero/crity/releases/latest).
 2. Stop your world or server and put the JAR in its `Mods` folder, replacing any older Crity JAR.
@@ -57,4 +58,6 @@ problem and a screenshot or the relevant part of the server log.
 
 ## Development
 
-See [Building Crity](BUILDING.md).
+See [Building Crity](BUILDING.md). Other mods can add reticle shapes, bar styles, animations, effect icons, styles, hit
+kinds and placeholders, put their own settings into the panel, and change every text, bar and reticle through the
+[Crity API](API.md).

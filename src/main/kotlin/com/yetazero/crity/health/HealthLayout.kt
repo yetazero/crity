@@ -1,6 +1,6 @@
 package com.yetazero.crity.health
 
-import com.yetazero.crity.settings.BarStyle
+import com.yetazero.crity.api.BarText
 import com.yetazero.crity.settings.HealthLook
 import com.yetazero.crity.settings.Orientation
 import com.yetazero.crity.settings.Placement
@@ -12,24 +12,22 @@ import java.util.Locale
 import kotlin.math.ceil
 
 class HealthLayout(private val look: HealthLook) {
+    val skin = BarSkins.choices[look.style].value
     val vertical = look.orientation == Orientation.VERTICAL
-    private val inset = when (look.style) {
-        BarStyle.CLASSIC -> look.padding
-        BarStyle.BRACKET -> 3
-        else -> 0
-    }
+    private val textOnly = skin.text == BarText.ONLY
+    private val inset = skin.inset ?: look.padding
     val barLength = look.length - inset * 2
-    val barThickness = if (look.style == BarStyle.SLIM) minOf(look.thickness, 8) else look.thickness
-    private val textOverlay = if (look.style == BarStyle.CLASSIC && look.showText) look.textSize + 4 else 0
-    private val textAbove = if (look.showText && (look.style in STACKED || (vertical && look.style != BarStyle.TEXT)))
+    val barThickness = skin.thickest?.let { minOf(look.thickness, it) } ?: look.thickness
+    private val textOverlay = if (skin.text == BarText.OVER && look.showText) look.textSize + 4 else 0
+    private val textAbove = if (look.showText && (skin.text == BarText.ABOVE || (vertical && !textOnly)))
         (if (vertical) (look.textSize + 4) * 2 + 8 else look.textSize + 8) else 0
-    private val bracket = if (look.style == BarStyle.BRACKET) 6 else 0
-    private val height = when (look.style) {
-        BarStyle.CLASSIC -> maxOf(look.thickness, textOverlay) + inset * 2
-        BarStyle.TEXT -> look.textSize + 8
-        else -> barThickness + textAbove + bracket
+    private val bracket = if (skin.frame) 6 else 0
+    private val height = when (skin.text) {
+        BarText.OVER -> maxOf(look.thickness, textOverlay) + inset * 2
+        BarText.ONLY -> look.textSize + 8
+        BarText.ABOVE -> barThickness + textAbove + bracket
     }
-    val boxWidth = if (vertical) maxOf(barThickness + inset * 2, if (look.showText || look.style == BarStyle.TEXT) look.textSize * 8 else 0) else look.length
+    val boxWidth = if (vertical) maxOf(barThickness + inset * 2, if (look.showText || textOnly) look.textSize * 8 else 0) else look.length
     val boxHeight = if (vertical) maxOf(barLength, textOverlay) + inset * 2 + textAbove + bracket else height
     private val barTop = if (textAbove > 0) textAbove else inset
     private val nameRow = if (look.showName) look.nameSize + 8 else 0
@@ -54,12 +52,12 @@ class HealthLayout(private val look: HealthLook) {
             Placement.BOTTOM_LEFT, Placement.BOTTOM, Placement.BOTTOM_RIGHT -> "Bottom: ${look.y}, Height: $infoHeight"
             else -> "Top: ${look.y}, Bottom: ${-look.y}"
         }
-        val panel = if (look.style == BarStyle.CLASSIC) "Background: ${look.panelColor}(${String.format(Locale.ROOT, "%.3f", look.panelOpacity)});" else ""
+        val panel = if (skin.panel) "Background: ${look.panelColor}(${String.format(Locale.ROOT, "%.3f", look.panelOpacity)});" else ""
         val barWidth = if (vertical) barThickness else barLength
         val barHeight = if (vertical) barLength else barThickness
         val barLeft = if (vertical) (boxWidth - barWidth) / 2 else inset
         val barAnchor = "Left: $barLeft, Top: $barTop, Width: $barWidth, Height: $barHeight"
-        val bar = if (look.style == BarStyle.SEGMENTED) segments(barAnchor) else track(barAnchor, barWidth, barHeight)
+        val bar = if (skin.segmented) segments(barAnchor) else track(barAnchor, barWidth, barHeight)
         return """
             Group {
               Anchor: ($horizontal, $verticalAnchor);
@@ -79,16 +77,17 @@ class HealthLayout(private val look: HealthLook) {
                   Group #TargetHud {
                     Anchor: (Width: $boxWidth, Height: $boxHeight);
                     $panel
+                    Group #BarSkin { Anchor: (Full: 0); }
                     Group #Frame {
                       Anchor: (Left: ${barLeft - 2}, Top: ${barTop - 2}, Width: ${barWidth + 4}, Height: ${barHeight + 4});
-                      Visible: ${look.style == BarStyle.BRACKET};
+                      Visible: ${skin.frame};
                       Background: ${look.color};
                     }
                     $bar
                     ${if (outlined) EDGES else ""}
                     Label #HealthText {
                       Anchor: (Left: 0, Right: 0, Top: 0, Height: ${if (textAbove > 0) textAbove - 2 else height});
-                      Visible: ${look.showText || look.style == BarStyle.TEXT};
+                      Visible: ${look.showText || textOnly};
                       Text: "";
                       Style: (FontSize: ${look.textSize}, TextColor: ${look.textColor}, Alignment: Center, Wrap: true);
                     }
@@ -100,10 +99,14 @@ class HealthLayout(private val look: HealthLook) {
         """.trimIndent()
     }
 
+    fun dress(builder: UICommandBuilder, prefix: String) {
+        skin.document?.let { builder.append(at(prefix, "#BarSkin"), it) }
+    }
+
     private fun track(barAnchor: String, width: Int, height: Int) = """
               Group #BarTrack {
                 Anchor: ($barAnchor);
-                Visible: ${look.style != BarStyle.TEXT};
+                Visible: ${!textOnly};
                 Background: ${look.emptyColor};
                 Group #PhantomFill {
                   Anchor: (Left: 0, Top: 0, Width: $width, Height: $height);
@@ -143,7 +146,7 @@ $cells
         if (rebuilt) {
             builder.clear(at(prefix, "#TargetEffects"))
             effects.forEachIndexed { index, effect ->
-                builder.append(at(prefix, "#TargetEffects"), "Crity/Effects/${effect.icon}.ui")
+                builder.append(at(prefix, "#TargetEffects"), EffectIcons.choices[effect.icon].value)
                 builder.setObject(at(prefix, "#TargetEffects[$index].Anchor"), Anchor().apply {
                     setWidth(Value.of(look.effectSize))
                     setHeight(Value.of(effectHeight))
@@ -166,7 +169,7 @@ $cells
 
     fun fill(builder: UICommandBuilder, prefix: String, health: Float, trail: Float, healed: Float = health) {
         fun at(id: String) = at(prefix, id)
-        if (look.style == BarStyle.SEGMENTED) {
+        if (skin.segmented) {
             fun count(part: Float) = ceil(part * look.segments).toInt().coerceIn(0, look.segments)
             fun reaches(i: Int, part: Float) = if (look.reverse) i >= look.segments - count(part) else i < count(part)
             for (i in 0 until look.segments) {
@@ -211,6 +214,5 @@ $cells
             "Group { Anchor: (Left: 0, Bottom: 0, Right: 0, Height: 2); Background: #e9d8ab; } " +
             "Group { Anchor: (Left: 0, Top: 0, Bottom: 0, Width: 2); Background: #e9d8ab; } " +
             "Group { Anchor: (Right: 0, Top: 0, Bottom: 0, Width: 2); Background: #e9d8ab; }"
-        private val STACKED = setOf(BarStyle.SLIM, BarStyle.BRACKET, BarStyle.SEGMENTED)
     }
 }

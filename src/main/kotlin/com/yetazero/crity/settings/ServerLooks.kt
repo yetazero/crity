@@ -32,8 +32,10 @@ class ServerLooks {
     var mostShared = 50
     var mostPerPlayer = 3
     var shareWaitSeconds = 30
-    var disabled: Set<Feature> = emptySet()
-    var locked: Set<Feature> = emptySet()
+    var disabled: Set<String> = emptySet()
+    var locked: Set<String> = emptySet()
+    var tuning = Tuning()
+    var numberLimits: MutableMap<String, Limit> = LinkedHashMap()
 
     var limits: SharingLimits
         get() = SharingLimits(mostShared, mostPerPlayer, shareWaitSeconds)
@@ -45,8 +47,10 @@ class ServerLooks {
 
     fun clean() {
         limits = limits
-        disabled = disabled.filterTo(LinkedHashSet()) { it.switchable }
-        locked = locked.filterTo(LinkedHashSet()) { it.lockable && it !in disabled }
+        disabled = disabled.filterTo(LinkedHashSet()) { Feature.of(it)?.switchable ?: true }
+        locked = locked.filterTo(LinkedHashSet()) { (Feature.of(it)?.lockable ?: true) && it !in disabled }
+        tuning.clean()
+        numberLimits = numberLimits.filter { it.key.matches(Limits.PATH) && it.value.clean() != null }.toMutableMap()
         shared = LinkedHashMap(shared.filterKeys { it.matches(NAME) }.entries.take(SharingLimits.MOST).associate { it.key to it.value.also { shared -> shared.look.clean() } })
     }
 
@@ -59,13 +63,16 @@ class ServerLooks {
             .append(KeyedCodec("Defaults", Look.CODEC), BiConsumer { target, value -> target.defaults = value.clean() }, Function { it.defaults }).add()
             .append(KeyedCodec("Shared", MapCodec(SharedLook.CODEC, ::LinkedHashMap)), BiConsumer { target, value -> target.shared = LinkedHashMap(value) },
                 Function { it.shared }).add()
-            .append(KeyedCodec("DisabledFeatures", Codec.STRING), BiConsumer { target, value -> target.disabled = Feature.parse(value) },
-                Function { Feature.write(it.disabled) }).add()
-            .append(KeyedCodec("LockedFeatures", Codec.STRING), BiConsumer { target, value -> target.locked = Feature.parse(value) },
-                Function { Feature.write(it.locked) }).add()
+            .append(KeyedCodec("DisabledFeatures", Codec.STRING), BiConsumer { target, value -> target.disabled = Parts.parse(value) },
+                Function { Parts.write(it.disabled) }).add()
+            .append(KeyedCodec("LockedFeatures", Codec.STRING), BiConsumer { target, value -> target.locked = Parts.parse(value) },
+                Function { Parts.write(it.locked) }).add()
             .append(KeyedCodec("MostShared", Codec.INTEGER), BiConsumer { target, value -> target.mostShared = value }, Function { it.mostShared }).add()
             .append(KeyedCodec("MostPerPlayer", Codec.INTEGER), BiConsumer { target, value -> target.mostPerPlayer = value }, Function { it.mostPerPlayer }).add()
             .append(KeyedCodec("ShareWaitSeconds", Codec.INTEGER), BiConsumer { target, value -> target.shareWaitSeconds = value }, Function { it.shareWaitSeconds }).add()
+            .append(KeyedCodec("Tuning", Tuning.CODEC), BiConsumer { target, value -> target.tuning = value }, Function { it.tuning }).add()
+            .append(KeyedCodec("NumberLimits", MapCodec(Limit.CODEC, ::LinkedHashMap)), BiConsumer { target, value -> target.numberLimits = LinkedHashMap(value) },
+                Function { it.numberLimits }).add()
             .afterDecode(Consumer { looks -> looks.clean() })
             .build()
     }

@@ -225,12 +225,9 @@ class AimHud(player: PlayerRef, private var look: AimLook) : CustomUIHud(player,
     }
 
     fun show(next: AimLook, view: AimView) {
-        if (next.sameAs(look)) {
-            if (view == shown) return
-        } else {
-            look = next
-            update(true, UICommandBuilder().also(::build))
-        }
+        val restyled = next !== look && !next.sameAs(look)
+        look = next
+        if (restyled) update(true, UICommandBuilder().also(::build)) else if (view == shown) return
         shown = view
         val builder = UICommandBuilder()
         AimPanel.fill(builder, "", view, look)

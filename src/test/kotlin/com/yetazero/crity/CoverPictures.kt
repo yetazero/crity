@@ -1,10 +1,10 @@
 package com.yetazero.crity
 
+import com.yetazero.crity.damage.Animation
 import com.yetazero.crity.damage.DamageText
 import com.yetazero.crity.damage.Hit
 import com.yetazero.crity.heal.HealNumbers
 import com.yetazero.crity.health.HealthLayout
-import com.yetazero.crity.panel.Animation
 import com.yetazero.crity.reticle.ReticleDrawing
 import com.yetazero.crity.settings.BarStyle
 import com.yetazero.crity.settings.Look
@@ -98,9 +98,9 @@ private class Cover(private val look: Look, private val font: Font, private val 
         paint(image) { pen ->
             pen.scale(SCALE.toDouble(), SCALE.toDouble())
             val geometry = BarGeometry(health, layout)
-            if (health.style == BarStyle.CLASSIC) rect(pen, 0, 0, layout.boxWidth, layout.boxHeight, health.panelColor, health.panelOpacity)
-            if (health.style == BarStyle.BRACKET) rect(pen, geometry.left - 2, geometry.top - 2, geometry.width + 4, geometry.height + 4, health.color)
-            if (health.style == BarStyle.SEGMENTED) {
+            if (health.style == BarStyle.CLASSIC.name) rect(pen, 0, 0, layout.boxWidth, layout.boxHeight, health.panelColor, health.panelOpacity)
+            if (health.style == BarStyle.BRACKET.name) rect(pen, geometry.left - 2, geometry.top - 2, geometry.width + 4, geometry.height + 4, health.color)
+            if (health.style == BarStyle.SEGMENTED.name) {
                 val cell = (geometry.width - BarGeometry.GAP * (health.segments - 1)).toFloat() / health.segments
                 for (i in 0 until health.segments) {
                     val color = when {
@@ -110,12 +110,12 @@ private class Cover(private val look: Look, private val font: Font, private val 
                     }
                     rect(pen, geometry.left + (i * (cell + BarGeometry.GAP)).toInt(), geometry.top, cell.toInt(), geometry.height, color)
                 }
-            } else if (health.style != BarStyle.TEXT) {
+            } else if (health.style != BarStyle.TEXT.name) {
                 rect(pen, geometry.left, geometry.top, geometry.width, geometry.height, health.emptyColor)
                 if (health.trail) rect(pen, geometry.left, geometry.top, (geometry.width * TRAIL).toInt(), geometry.height, health.trailColor)
                 rect(pen, geometry.left, geometry.top, (geometry.width * HEALTH).toInt(), geometry.height, health.color)
             }
-            if (health.showText || health.style == BarStyle.TEXT) {
+            if (health.showText || health.style == BarStyle.TEXT.name) {
                 val text = layout.text(HEALTH * 100f, 100f)
                 pen.font = font.deriveFont(health.textSize.toFloat())
                 val width = pen.fontMetrics.stringWidth(text)
@@ -161,11 +161,11 @@ private class Cover(private val look: Look, private val font: Font, private val 
 
     private class BarGeometry(health: com.yetazero.crity.settings.HealthLook, layout: HealthLayout) {
         val inset = when (health.style) {
-            BarStyle.CLASSIC -> health.padding
-            BarStyle.BRACKET -> 3
+            BarStyle.CLASSIC.name -> health.padding
+            BarStyle.BRACKET.name -> 3
             else -> 0
         }
-        val textAbove = if (health.showText && health.style in setOf(BarStyle.SLIM, BarStyle.BRACKET, BarStyle.SEGMENTED)) health.textSize + 8 else 0
+        val textAbove = if (health.showText && health.style in setOf(BarStyle.SLIM.name, BarStyle.BRACKET.name, BarStyle.SEGMENTED.name)) health.textSize + 8 else 0
         val left = inset
         val top = if (textAbove > 0) textAbove else inset
         val width = layout.barLength

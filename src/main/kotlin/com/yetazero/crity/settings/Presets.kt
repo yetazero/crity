@@ -20,7 +20,7 @@ enum class Preset {
         look.damage.color = "#e8e8e8"
         look.damage.spread = false
         look.damage.rules = listOf(ColorRule("critical", "#ff6b6b", 0.8f, "{amount}"))
-        look.health.style = BarStyle.SLIM
+        look.health.style = BarStyle.SLIM.name
         look.health.length = 260
         look.health.showText = false
         look.health.trail = false
@@ -37,7 +37,7 @@ enum class Preset {
             ColorRule("medium", "#ffcc00", 0.25f),
             ColorRule("low", "#5ac8fa")
         )
-        look.health.style = BarStyle.SEGMENTED
+        look.health.style = BarStyle.SEGMENTED.name
         look.health.segments = 12
         look.health.color = "#34c759"
         look.highlight.enabled = true
@@ -53,7 +53,7 @@ enum class Preset {
             ColorRule("critical", "#ffd60a", 0.8f, "{amount} CRIT"),
             ColorRule("low", "#ffffff")
         )
-        look.health.style = BarStyle.BRACKET
+        look.health.style = BarStyle.BRACKET.name
         look.health.text = "{current} / {max} ({percent})"
         look.highlight.enabled = true
         look.highlight.color = "#ff453a"
@@ -71,7 +71,7 @@ enum class Preset {
             ColorRule("low", "#2ec4ff", 0.1f),
             ColorRule("graze", "#c77dff")
         )
-        look.health.style = BarStyle.SEGMENTED
+        look.health.style = BarStyle.SEGMENTED.name
         look.health.segments = 10
         look.health.length = 560
         look.health.thickness = 28
@@ -93,7 +93,7 @@ enum class Preset {
             ColorRule("medium", "#2ef2ff", 0.2f),
             ColorRule("low", "#8affc1")
         )
-        look.health.style = BarStyle.BRACKET
+        look.health.style = BarStyle.BRACKET.name
         look.health.length = 380
         look.health.thickness = 18
         look.health.color = "#2ef2ff"

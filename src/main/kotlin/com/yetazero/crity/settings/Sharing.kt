@@ -14,7 +14,7 @@ class Sharing(private val looks: () -> ServerLooks, private val save: () -> Unit
     @Synchronized
     fun share(name: String, look: Look, owner: UUID, admin: Boolean, nowMs: Long = System.currentTimeMillis()): Shared {
         val server = looks()
-        if (Feature.SHARING in server.disabled) return refused("server.crity.feature.off")
+        if (Feature.SHARING.key in server.disabled) return refused("server.crity.feature.off")
         if (!name.matches(ServerLooks.NAME)) return refused("server.crity.share.badName")
         val existing = server.shared[name]
         if (existing != null && existing.owner != owner.toString() && !admin) return refused("server.crity.share.taken", "name" to name)
@@ -51,10 +51,32 @@ class Sharing(private val looks: () -> ServerLooks, private val save: () -> Unit
         return Shared(true, Message.translation(if (existing.featured) "server.crity.share.featured" else "server.crity.share.unfeatured").param("name", name))
     }
 
+    @Synchronized
+    fun offer(name: String, look: Look, featured: Boolean): Boolean {
+        val server = looks()
+        if (!name.matches(ServerLooks.NAME) || server.shared[name]?.let { it.owner != MOD } == true) return false
+        server.shared[name] = SharedLook(MOD, look.copy().clean(), featured)
+        save()
+        return true
+    }
+
+    @Synchronized
+    fun withdraw(name: String): Boolean {
+        val server = looks()
+        if (server.shared[name]?.owner != MOD) return false
+        server.shared.remove(name)
+        save()
+        return true
+    }
+
     fun mayRemove(name: String, owner: UUID, admin: Boolean): Boolean = admin || looks().shared[name]?.owner == owner.toString()
 
     fun forget(owner: UUID) {
         lastShared.remove(owner)
+    }
+
+    private companion object {
+        const val MOD = "mod"
     }
 
     private fun refused(key: String, vararg params: Pair<String, String>): Shared =

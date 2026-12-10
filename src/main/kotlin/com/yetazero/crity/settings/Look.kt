@@ -2,6 +2,7 @@ package com.yetazero.crity.settings
 
 import com.hypixel.hytale.codec.Codec
 import com.hypixel.hytale.codec.builder.BuilderCodec
+import com.hypixel.hytale.codec.codecs.map.MapCodec
 import kotlin.math.roundToInt
 
 enum class Show { CRITY, GAME, HIDDEN }
@@ -31,11 +32,16 @@ internal fun cleanColor(value: String, fallback: String): String {
     return "#$full".takeIf { it.matches(COLOR) } ?: fallback
 }
 
-internal fun cleanText(value: String, fallback: String, vararg placeholders: String): String {
-    val rest = placeholders.fold(value) { text, key -> text.replace("{$key}", "") }
+private val PLACEHOLDER = Regex("\\{[A-Za-z]{1,32}}")
+private val ID = Regex("[A-Za-z0-9_.:-]{1,64}")
+
+internal fun cleanText(value: String, fallback: String): String {
+    val rest = value.replace(PLACEHOLDER, "")
     val fine = value.isNotBlank() && value.length <= 96 && value.none { it.isISOControl() } && '{' !in rest && '}' !in rest
     return if (fine) value else fallback
 }
+
+internal fun cleanId(value: String, fallback: String): String = value.takeIf { it.matches(ID) } ?: fallback
 
 class ColorRule() {
     var id = "rule"
@@ -47,6 +53,7 @@ class ColorRule() {
     var toAmount = Float.MAX_VALUE
     var cause = ""
     var weapon = ""
+    var tag = ""
 
     constructor(id: String, color: String, fromRatio: Float = 0f, text: String = "{amount}") : this() {
         this.id = id
@@ -58,16 +65,18 @@ class ColorRule() {
     fun clean() {
         id = id.lowercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(32).ifEmpty { "rule" }
         color = cleanColor(color, "#ffffff")
-        text = cleanText(text, "{amount}", "amount", "cause")
+        text = cleanText(text, "{amount}")
         fromRatio = fromRatio.finite(0f).coerceIn(0f, 1f)
         fromAmount = fromAmount.finite(0f).coerceAtLeast(0f)
         toAmount = toAmount.finite(Float.MAX_VALUE).coerceAtLeast(fromAmount)
         cause = cause.take(128)
         weapon = weapon.take(128)
+        tag = if (tag.isEmpty()) "" else cleanId(tag, "")
     }
 
-    fun matches(ratio: Float, amount: Float, hitCause: String, hitWeapon: String) = enabled && ratio >= fromRatio && amount in fromAmount..toAmount &&
-        (cause.isEmpty() || cause.equals(hitCause, ignoreCase = true)) && (weapon.isEmpty() || hitWeapon.startsWith(weapon, ignoreCase = true))
+    fun matches(ratio: Float, amount: Float, hitCause: String, hitWeapon: String, tags: Set<String>) = enabled && ratio >= fromRatio &&
+        amount in fromAmount..toAmount && (cause.isEmpty() || cause.equals(hitCause, ignoreCase = true)) &&
+        (weapon.isEmpty() || hitWeapon.startsWith(weapon, ignoreCase = true)) && (tag.isEmpty() || tag in tags)
 
     companion object {
         val CODEC: BuilderCodec<ColorRule> = codec(ColorRule::class.java, ::ColorRule) {
@@ -80,6 +89,7 @@ class ColorRule() {
             field("ToAmount", Codec.FLOAT, ColorRule::toAmount)
             field("Cause", Codec.STRING, ColorRule::cause)
             field("Weapon", Codec.STRING, ColorRule::weapon)
+            field("Tag", Codec.STRING, ColorRule::tag)
         }
     }
 }
@@ -89,6 +99,7 @@ class DamageLook {
     var color = "#00d2d3"
     var text = "{amount}"
     var criticalLabel = true
+    var explain = true
     var spread = true
     var spreadFrom = -75f
     var spreadTo = 75f
@@ -108,14 +119,14 @@ class DamageLook {
     fun onlyRule(rule: ColorRule): DamageLook = CODEC.duplicate(this).also { it.rules = listOf(rule) }
 
     fun clean() {
-        if (!animation.matches(Regex("[A-Za-z0-9_.:-]{1,128}"))) animation = "CrityCombat"
+        animation = cleanId(animation, "CrityCombat")
         color = cleanColor(color, "#00d2d3")
-        text = cleanText(text, "{amount}", "amount", "cause")
+        text = cleanText(text, "{amount}")
         spreadFrom = spreadFrom.finite(-75f).coerceIn(-180f, 180f)
         spreadTo = spreadTo.finite(75f).coerceIn(spreadFrom, 180f)
         mergeMs = mergeMs.coerceIn(100, 2000)
         totalColor = cleanColor(totalColor, "#ffd166")
-        totalText = cleanText(totalText, "{amount}", "amount")
+        totalText = cleanText(totalText, "{amount}")
         totalAngle = totalAngle.finite(0f).coerceIn(-180f, 180f)
         rules.forEach(ColorRule::clean)
         rules = rules.distinctBy { it.id }.take(MAX_RULES)
@@ -128,6 +139,7 @@ class DamageLook {
             field("Color", Codec.STRING, DamageLook::color)
             field("Text", Codec.STRING, DamageLook::text)
             field("CriticalLabel", Codec.BOOLEAN, DamageLook::criticalLabel)
+            field("Explain", Codec.BOOLEAN, DamageLook::explain)
             field("Spread", Codec.BOOLEAN, DamageLook::spread)
             field("SpreadFrom", Codec.FLOAT, DamageLook::spreadFrom)
             field("SpreadTo", Codec.FLOAT, DamageLook::spreadTo)
@@ -146,7 +158,7 @@ class HealthLook {
     var placement = Placement.TOP
     var x = 0
     var y = 58
-    var style = BarStyle.CLASSIC
+    var style = BarStyle.CLASSIC.name
     var orientation = Orientation.HORIZONTAL
     var reverse = false
     var length = 420
@@ -184,6 +196,7 @@ class HealthLook {
     }
 
     fun clean() {
+        style = cleanId(style, BarStyle.CLASSIC.name)
         x = x.coerceIn(-4096, 4096)
         y = y.coerceIn(-4096, 4096)
         length = length.coerceIn(80, 1200)
@@ -194,7 +207,7 @@ class HealthLook {
         emptyColor = cleanColor(emptyColor, "#141414")
         panelColor = cleanColor(panelColor, "#000000")
         panelOpacity = panelOpacity.finite(0.75f).coerceIn(0f, 1f)
-        text = cleanText(text, "{current} / {max}", "current", "max", "percent")
+        text = cleanText(text, "{current} / {max}")
         textSize = textSize.coerceIn(8, 48)
         textColor = cleanColor(textColor, "#ffffff")
         trailColor = cleanColor(trailColor, "#e67e22")
@@ -205,16 +218,15 @@ class HealthLook {
         nameSize = nameSize.coerceIn(8, 40)
         nameColor = cleanColor(nameColor, "#ffffff")
         effectSize = effectSize.coerceIn(12, 64)
-        hiddenEffects = hiddenEffects.split(',').filter { it.matches(EFFECT_NAME) }.distinct().sorted().joinToString(",")
+        hiddenEffects = hiddenEffects.split(',').filter { it.matches(ID) }.distinct().sorted().joinToString(",")
     }
 
     companion object {
-        private val EFFECT_NAME = Regex("[A-Za-z]{1,32}")
         val CODEC: BuilderCodec<HealthLook> = codec(HealthLook::class.java, ::HealthLook) {
             choice("Placement", HealthLook::placement)
             field("X", Codec.INTEGER, HealthLook::x)
             field("Y", Codec.INTEGER, HealthLook::y)
-            choice("Style", HealthLook::style)
+            field("Style", Codec.STRING, HealthLook::style)
             choice("Orientation", HealthLook::orientation)
             field("Reverse", Codec.BOOLEAN, HealthLook::reverse)
             field("Length", Codec.INTEGER, HealthLook::length)
@@ -291,7 +303,7 @@ class HighlightLook {
 
 class ReticleDesign() {
     var enabled = true
-    var shape = ReticleShape.CROSS
+    var shape = ReticleShape.CROSS.name
     var color = "#f2e8d5"
     var opacity = 1f
     var size = 12
@@ -314,11 +326,12 @@ class ReticleDesign() {
     var shiftDown = 0
 
     constructor(shape: ReticleShape, size: Int) : this() {
-        this.shape = shape
+        this.shape = shape.name
         this.size = size
     }
 
     fun clean() {
+        shape = cleanId(shape, ReticleShape.CROSS.name)
         color = cleanColor(color, "#f2e8d5")
         outlineColor = cleanColor(outlineColor, "#202832")
         centerColor = cleanColor(centerColor, "#f2e8d5")
@@ -341,7 +354,7 @@ class ReticleDesign() {
     companion object {
         val CODEC: BuilderCodec<ReticleDesign> = codec(ReticleDesign::class.java, ::ReticleDesign) {
             field("Enabled", Codec.BOOLEAN, ReticleDesign::enabled)
-            choice("Shape", ReticleDesign::shape)
+            field("Shape", Codec.STRING, ReticleDesign::shape)
             field("Color", Codec.STRING, ReticleDesign::color)
             field("Opacity", Codec.FLOAT, ReticleDesign::opacity)
             field("Size", Codec.INTEGER, ReticleDesign::size)
@@ -435,7 +448,7 @@ class HealLook {
 
     fun clean() {
         color = cleanColor(color, "#4cd964")
-        text = cleanText(text, "+{amount}", "amount")
+        text = cleanText(text, "+{amount}")
         smallest = smallest.finite(1f).roundToInt().coerceIn(1, 1000).toFloat()
         range = range.coerceIn(4, 128)
     }
@@ -491,6 +504,7 @@ class AimLook {
 class ZoomLook {
     var enabled = true
     var strength = 4f
+    var onCrouch = true
     var tapMs = 350
 
     fun clean() {
@@ -502,6 +516,7 @@ class ZoomLook {
         val CODEC: BuilderCodec<ZoomLook> = codec(ZoomLook::class.java, ::ZoomLook) {
             field("Enabled", Codec.BOOLEAN, ZoomLook::enabled)
             field("Strength", Codec.FLOAT, ZoomLook::strength)
+            field("OnCrouch", Codec.BOOLEAN, ZoomLook::onCrouch)
             field("TapMs", Codec.INTEGER, ZoomLook::tapMs)
         }
     }
@@ -517,6 +532,7 @@ class Look {
     var zoom = ZoomLook()
     var aim = AimLook()
     var heal = HealLook()
+    var extra: Map<String, Map<String, String>> = emptyMap()
 
     fun clean(): Look {
         damage.clean()
@@ -526,6 +542,9 @@ class Look {
         zoom.clean()
         aim.clean()
         heal.clean()
+        extra = extra.filterKeys { it.matches(ID) }.entries.take(MOST_ADDONS).associate { (addon, values) ->
+            addon to values.filter { (key, value) -> key.matches(ID) && value.length <= LONGEST_VALUE }.entries.take(MOST_VALUES).associate { it.key to it.value }
+        }
         return this
     }
 
@@ -544,7 +563,12 @@ class Look {
             field("Zoom", ZoomLook.CODEC, Look::zoom)
             field("Aim", AimLook.CODEC, Look::aim)
             field("Heal", HealLook.CODEC, Look::heal)
+            field("Extra", MapCodec(MapCodec(Codec.STRING, ::HashMap), ::HashMap), Look::extra)
         }
+
+        const val MOST_ADDONS = 64
+        const val MOST_VALUES = 128
+        const val LONGEST_VALUE = 256
     }
 }
 

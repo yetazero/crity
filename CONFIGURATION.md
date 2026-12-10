@@ -49,7 +49,8 @@ would not fit), your reticle and, with the shot arc on, the arc landing on the d
 Rules are checked from the top; the first rule that matches decides the color and the text. A rule matches when the hit
 is at least *From damage ratio* strong, its amount is between
 *From damage* and *Up to damage* (empty means no limit), and, if set, the damage cause and the start of the weapon ID
-match. The four default rules are critical, high, medium and low. *Critical hit label* shows or hides the text of the
+match, and, if set, the hit is of the chosen *Hit kind*: a killing blow, a hit on a player, a projectile, or a kind
+another mod adds. The four default rules are critical, high, medium and low. *Critical hit label* shows or hides the text of the
 rule named `critical`.
 
 The damage ratio says how strong a hit is among the hits of the same attack. The hits of the held weapon are read from
@@ -147,14 +148,43 @@ range) cannot be switched off, and parts without settings (styles, sharing) cann
 
 | Section | Parts |
 |---|---|
-| `damage` | `damagenumbers`, `criticallabel`, `damagespread`, `mergehits`, `colorrules` |
+| `damage` | `damagenumbers`, `explain`, `criticallabel`, `damagespread`, `mergehits`, `colorrules` |
 | `heal` | `healnumbers` |
 | `health` | `healthbar`, `barplacement`, `bartext`, `damagetrail`, `barheal`, `targetname`, `targeteffects`, `effecttimers` |
 | `highlight` | `highlight`, `glow`, `boxes`, `nearbyboxes`, `ownbox` |
 | `reticle` | `reticle`, `rangedreticle`, `targetreticle` |
 | `aim` | `aim` (the angle tapes), `aimvertical`, `aimhorizontal`, `shotarc`, `aimzone` |
 | `zoom` | `zoom` |
+| `addons` | one part per mod that adds its own settings (its id) |
 | `styles` | `presets`, `sharing` |
+
+Rules for an addon are kept even while that mod is not installed, so removing and adding it back keeps them.
+
+## Limits on players' numbers
+
+Admins can keep any number setting of every player between two values, for example a health bar no longer than 400:
+`/crity limit set Health.Length 100 400`. The panel's slider then only goes that far, and a saved, shared or typed value
+outside is brought into range each time Crity reads the look. `/crity limit` lists the limits, `/crity limit clear <path>`
+removes one, `/crity limit paths` lists every number setting by its path (`Health.Thickness`, `Reticle.Melee.Size`,
+`Highlight.BoxRange`, ...). In `Crity.json` they are `NumberLimits`: `{"Health.Length": {"Min": 100, "Max": 400}}`.
+
+## Tuning
+
+The `Tuning` section of `Crity.json` holds the numbers Crity itself works with. They are read when the server starts;
+values out of range are brought back into range.
+
+| Key | Default | Range | What it does |
+|---|---|---|---|
+| `HealGatherMs` | 500 | 50–5000 | Heals within this time add up into one "+N" |
+| `AimSolveMs` | 66 | 16–1000 | How often the aim panel works out the shot again |
+| `ArcRedrawSeconds` | 2 | 0.5–3.5 | How often the shot arc is drawn again while nothing changes |
+| `PanelEventsAtOnce` | 60 | 10–600 | Settings page events a player may send in a burst |
+| `PanelEventsPerSecond` | 30 | 5–300 | Settings page events a player may send each second |
+| `ReasonColor` | `#a8b2bd` | color | Color of the text that says why a hit did no damage |
+| `GlowPostColor` | 0.3 | 0–1 | How strongly the glow tints the target |
+| `GlowThicknessScale` | 2.5 | 0.1–10 | Glow thickness for each step of the player's *Glow thickness* |
+| `WallSlack` | 1 | 0–4 | Blocks a target may be behind a wall edge and still count as aimed at |
+| `MostEffects` | 8 | 1–16 | Effect icons shown under the health bar at most |
 
 ## Status and safety
 
@@ -163,7 +193,7 @@ game assets Crity needs that are missing, whether the game's own damage numbers 
 memory. `/crity status clear` resets the error counts. The Server page shows the same summary.
 
 A part that fails is counted and logged (the first time, then every 1000th) and the rest of Crity keeps working. A player
-can send the settings page at most about 30 events a second, and texts longer than 256 characters are refused. Nearby
+can send the settings page at most about 30 events a second (`Tuning`), and texts longer than 256 characters are refused. Nearby
 bounding boxes are capped at 64 boxes within 64 blocks.
 
 ## Compatibility

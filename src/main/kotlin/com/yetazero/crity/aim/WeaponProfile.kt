@@ -98,6 +98,8 @@ class WeaponProfile private constructor(val swings: List<Swing>, val volleys: Li
 
         val read: Int get() = known.size
 
+        fun forget() = known.clear()
+
         fun of(item: Item): WeaponProfile? = known.getOrPut(item.id) { read(item, item.interactions) }.takeIf { it !== NONE }
 
         fun carried(item: Item): WeaponProfile? = known.getOrPut(CARRIED + item.id) { read(item, item.carryInteractions) }.takeIf { it !== NONE }

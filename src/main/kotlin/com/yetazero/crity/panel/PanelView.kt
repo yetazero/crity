@@ -18,16 +18,19 @@ import com.yetazero.crity.reticle.ReticleDrawing
 import com.yetazero.crity.settings.DamageLook
 import com.yetazero.crity.settings.HealthLook
 import com.yetazero.crity.zoom.Zooms
+import com.yetazero.crity.settings.Addons
 import com.yetazero.crity.settings.Crity
 import com.yetazero.crity.settings.Feature
 import com.yetazero.crity.settings.Look
 import com.yetazero.crity.settings.OnTarget
 import com.yetazero.crity.settings.Placement
-import com.yetazero.crity.settings.Preset
+import com.yetazero.crity.settings.Part
+import com.yetazero.crity.settings.Parts
 import com.yetazero.crity.settings.Rule
 import com.yetazero.crity.settings.Section
 import com.yetazero.crity.settings.SharedLook
 import com.yetazero.crity.settings.Show
+import com.yetazero.crity.settings.Styles
 import com.yetazero.crity.settings.duplicate
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -57,6 +60,7 @@ object PanelView {
         "#ReticleTab.Text" to "server.crity.tab.reticle",
         "#AimTab.Text" to "server.crity.tab.aim",
         "#ZoomTab.Text" to "server.crity.tab.zoom",
+        "#AddonsTab.Text" to "server.crity.tab.addons",
         "#StylesTab.Text" to "server.crity.tab.styles",
         "#ServerTab.Text" to "server.crity.tab.server",
         "#ServerTab.TooltipText" to "server.crity.ui.serverEntry",
@@ -101,7 +105,6 @@ object PanelView {
         "#ZoomNormalLabel.Text" to "server.crity.ui.zoomNormal",
         "#ZoomFullLabel.Text" to "server.crity.ui.zoomFull",
         "#SamplesLabel.Text" to "server.crity.ui.samples",
-        "#PreviewNoteLabel.Text" to "server.crity.ui.previewNote",
         "#Save.Text" to "server.crity.ui.save",
         "#Close.Text" to "server.crity.ui.close",
         "#EditorTitle.Text" to "server.crity.editor.title",
@@ -147,6 +150,7 @@ object PanelView {
             ui.set("#${each.key}Lock.Visible", !free && (Fields.off(each, free) || Fields.locked(each, free)))
         }
         ui.set("#ServerEntry.Visible", admin)
+        ui.set("#AddonsEntry.Visible", Addons.all.isNotEmpty())
         ui.set("#EditingServer.Visible", free)
         ui.set("#ProfileTitle.Text", Message.translation(if (free) "server.crity.ui.serverProfile" else "server.crity.ui.profile"))
         ui.set("#ServerLookOpen.Text", Message.translation(if (free) "server.crity.admin.backToMine" else "server.crity.admin.editServerLook"))
@@ -174,8 +178,8 @@ object PanelView {
     }
 
     private fun styles(ui: UICommandBuilder, shared: List<Pair<String, SharedLook>>, admin: Boolean, free: Boolean) {
-        ui.set("#PresetList.Entries", Preset.entries.map { DropdownEntryInfo(LocalizableString.fromMessageId("server.crity.preset.${it.name.lowercase(Locale.ROOT)}"), it.name) })
-        ui.set("#PresetList.Value", Preset.CLASSIC.name)
+        ui.set("#PresetList.Entries", Styles.choices.all.map { DropdownEntryInfo(LocalizableString.fromMessageId(it.label), it.id) })
+        ui.set("#PresetList.Value", Styles.FIRST)
         ui.set("#SharedList.Entries", shared.map { (name, look) ->
             val text = if (look.featured) LocalizableString.fromMessageId("server.crity.ui.featuredEntry", mapOf("name" to name)) else LocalizableString.fromString(name)
             DropdownEntryInfo(text, name)
@@ -212,7 +216,7 @@ object PanelView {
 
     fun server(ui: UICommandBuilder, events: UIEventBuilder, epoch: Int) {
         var index = 0
-        fun line(target: String, label: String, features: List<Feature>, part: Boolean) {
+        fun line(target: String, label: String, features: List<Part>, part: Boolean) {
             ui.append("#Fields", "Crity/ServerRule.ui")
             val at = "#Fields[${index++}]"
             texts(ui, at, RULE_TEXTS)
@@ -231,10 +235,12 @@ object PanelView {
                     EventData.of("Action", "ServerRule").append("Path", target).append("Choice", rule.name).append("Epoch", epoch.toString()), false)
             }
         }
-        line(Feature.ALL, "server.crity.section.all", Feature.entries, part = false)
+        line(Parts.ALL, "server.crity.section.all", Parts.entries, part = false)
         for (section in Section.entries) {
-            line("${Feature.SECTION}${section.key}", "server.crity.section.${section.key}", section.features, part = false)
-            for (feature in section.features) line(feature.key, "server.crity.feature.${feature.key}", listOf(feature), part = true)
+            val parts = section.features
+            if (parts.isEmpty()) continue
+            line("${Parts.SECTION}${section.key}", "server.crity.section.${section.key}", parts, part = false)
+            for (part in parts) line(part.key, part.label, listOf(part), part = true)
         }
     }
 
@@ -278,6 +284,7 @@ object PanelView {
                 ui.set("$at #Input.Value", value)
                 bind(events, "$at #Input", action, path, "@Text", epoch)
             }
+            Kind.HEADING -> {}
             Kind.OFF -> ui.set("$at #SwitchedOffLabel.Text", Message.translation("server.crity.ui.switchedOff"))
             Kind.LOCKED -> ui.set("$at #LockedByServerLabel.Text", Message.translation("server.crity.ui.lockedByServer"))
         }
@@ -321,6 +328,7 @@ object PanelView {
                 setBottom(Value.of(4))
             })
             ui.appendInline("#MiniHud", layout.markup())
+            layout.dress(ui, "#MiniHud")
             layout.fill(ui, "#MiniHud", 1f, 1f)
             sampleInfo(ui, layout, "#MiniHud")
         }

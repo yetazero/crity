@@ -69,7 +69,7 @@ object OldSettings {
         to.placement = json.text("position")?.let { runCatching { Placement.valueOf(it) }.getOrNull() } ?: to.placement
         to.x = json.whole("x") ?: to.x
         to.y = json.whole("y") ?: to.y
-        to.style = json.text("style")?.let { runCatching { BarStyle.valueOf(it) }.getOrNull() } ?: to.style
+        to.style = json.text("style")?.let { runCatching { BarStyle.valueOf(it).name }.getOrNull() } ?: to.style
         to.orientation = json.text("orientation")?.let { runCatching { Orientation.valueOf(it) }.getOrNull() } ?: to.orientation
         to.reverse = json.flag("invert") ?: to.reverse
         to.length = json.whole("width") ?: to.length
@@ -116,7 +116,7 @@ object OldSettings {
 
     private fun design(json: JsonObject, to: ReticleDesign) {
         to.enabled = json.flag("enabled") ?: to.enabled
-        to.shape = json.text("shape")?.let { runCatching { ReticleShape.valueOf(it) }.getOrNull() } ?: to.shape
+        to.shape = json.text("shape")?.let { runCatching { ReticleShape.valueOf(it).name }.getOrNull() } ?: to.shape
         to.color = json.text("color") ?: to.color
         to.opacity = json.number("opacity") ?: to.opacity
         to.size = json.whole("size") ?: to.size

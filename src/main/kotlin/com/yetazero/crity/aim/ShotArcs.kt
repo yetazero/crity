@@ -25,7 +25,6 @@ object ShotArcs {
     private const val MISS_COLOR = "#ffffff"
     private const val MOVED = 0.01
     const val LASTS_SECONDS = 4f
-    const val REDRAW_SECONDS = 2f
     private val UP = Vector3d(0.0, 1.0, 0.0)
 
     fun changed(shown: List<ShotPath>?, next: List<ShotPath>): Boolean =

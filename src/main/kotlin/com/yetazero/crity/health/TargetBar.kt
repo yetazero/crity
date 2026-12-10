@@ -22,17 +22,21 @@ class TargetBar(player: PlayerRef, private var look: HealthLook) : CustomUIHud(p
     private var max = 1f
     var shownMs = 0L
         private set
-    private var name: Message? = null
+    var name: Message? = null
+        private set
     private var effects = emptyList<ShownEffect>()
     private var shownEffects: List<ShownEffect>? = null
 
     override fun build(builder: UICommandBuilder) {
         builder.appendInline(null, layout.markup())
+        layout.dress(builder, "")
     }
 
     fun restyle(next: HealthLook) {
-        if (HealthLook.CODEC.document(next) == HealthLook.CODEC.document(look)) return
+        if (next === look) return
+        val same = HealthLook.CODEC.document(next) == HealthLook.CODEC.document(look)
         look = next
+        if (same) return
         layout = HealthLayout(look)
         update(true, UICommandBuilder().also(::build))
         shownEffects = null
@@ -42,10 +46,8 @@ class TargetBar(player: PlayerRef, private var look: HealthLook) : CustomUIHud(p
     fun hit(who: Ref<EntityStore>, whoIs: Message?, healthNow: Float, healthMax: Float, amount: Float) {
         val before = ((healthNow + amount) / healthMax).coerceIn(0f, 1f)
         trail = if (who != target || shownMs >= look.visibleMs) before else maxOf(trail, before)
-        if (who != target) {
-            name = whoIs
-            effects = emptyList()
-        }
+        if (who != target) effects = emptyList()
+        name = whoIs
         target = who
         current = healthNow.coerceIn(0f, healthMax)
         max = healthMax

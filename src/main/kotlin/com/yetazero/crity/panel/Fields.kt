@@ -6,10 +6,15 @@ import com.yetazero.crity.panel.Field.Companion.pick
 import com.yetazero.crity.panel.Field.Companion.text
 import com.yetazero.crity.panel.Field.Companion.toggle
 import com.yetazero.crity.panel.Field.Companion.whole
-import com.yetazero.crity.health.TargetInfo
+import com.yetazero.crity.api.CrityAddon
+import com.yetazero.crity.damage.HitTags
+import com.yetazero.crity.damage.TextAnimations
+import com.yetazero.crity.health.BarSkins
+import com.yetazero.crity.health.EffectIcons
+import com.yetazero.crity.reticle.ReticleShapes
+import com.yetazero.crity.settings.Addons
 import com.yetazero.crity.settings.AimEdge
 import com.yetazero.crity.settings.AimSide
-import com.yetazero.crity.settings.BarStyle
 import com.yetazero.crity.settings.BoxesOn
 import com.yetazero.crity.settings.CenterShape
 import com.yetazero.crity.settings.ColorRule
@@ -18,6 +23,7 @@ import com.yetazero.crity.settings.HighlightStyle
 import com.yetazero.crity.settings.SharingLimits
 import com.yetazero.crity.settings.Crity
 import com.yetazero.crity.settings.Feature
+import com.yetazero.crity.settings.Limits
 import com.yetazero.crity.settings.Look
 import com.yetazero.crity.settings.Merge
 import com.yetazero.crity.settings.OnTarget
@@ -25,12 +31,13 @@ import com.yetazero.crity.settings.Orientation
 import com.yetazero.crity.settings.Placement
 import com.yetazero.crity.settings.ReticleDesign
 import com.yetazero.crity.settings.ReticlePick
-import com.yetazero.crity.settings.ReticleShape
+import com.yetazero.crity.settings.Part
 import com.yetazero.crity.settings.Rule
 import com.yetazero.crity.settings.Section
 import com.yetazero.crity.settings.Show
 import com.yetazero.crity.settings.cleanColor
 import com.yetazero.crity.settings.cleanText
+import com.yetazero.crity.settings.document
 import com.yetazero.crity.zoom.Zooms
 
 enum class ReticleSlot(val feature: Feature) {
@@ -39,35 +46,44 @@ enum class ReticleSlot(val feature: Feature) {
     fun shown(look: Look) = if (this == TARGET && (look.reticle.onTarget != OnTarget.OWN || !Crity.enabled(Feature.TARGET_RETICLE))) MELEE else this
 }
 
-enum class Tab(val key: String, val base: Feature?, val features: List<Feature>) {
-    DAMAGE("Damage", Feature.DAMAGE_NUMBERS, listOf(Feature.DAMAGE_NUMBERS, Feature.CRITICAL_LABEL, Feature.DAMAGE_SPREAD, Feature.MERGE_HITS)),
-    RULES("Rules", Feature.DAMAGE_NUMBERS, listOf(Feature.COLOR_RULES)),
-    HEAL("Heal", Feature.HEAL_NUMBERS, Section.HEAL.features),
-    HEALTH("Health", Feature.HEALTH_BAR, Section.HEALTH.features),
-    HIGHLIGHT("Highlight", Feature.HIGHLIGHT, Section.HIGHLIGHT.features),
-    RETICLE("Reticle", Feature.RETICLE, Section.RETICLE.features),
-    AIM("Aim", null, Section.AIM.features),
-    ZOOM("Zoom", Feature.ZOOM, Section.ZOOM.features),
-    STYLES("Styles", null, Section.STYLES.features),
-    SERVER("Server", null, emptyList())
+enum class Tab(val key: String, val base: Feature?, private val section: Section?) {
+    DAMAGE("Damage", Feature.DAMAGE_NUMBERS, null),
+    RULES("Rules", Feature.DAMAGE_NUMBERS, null),
+    HEAL("Heal", Feature.HEAL_NUMBERS, Section.HEAL),
+    HEALTH("Health", Feature.HEALTH_BAR, Section.HEALTH),
+    HIGHLIGHT("Highlight", Feature.HIGHLIGHT, Section.HIGHLIGHT),
+    RETICLE("Reticle", Feature.RETICLE, Section.RETICLE),
+    AIM("Aim", null, Section.AIM),
+    ZOOM("Zoom", Feature.ZOOM, Section.ZOOM),
+    ADDONS("Addons", null, Section.ADDONS),
+    STYLES("Styles", null, Section.STYLES),
+    SERVER("Server", null, null);
+
+    val features: List<Part> get() = when (this) {
+        DAMAGE -> Section.DAMAGE.features - Feature.COLOR_RULES
+        RULES -> listOf(Feature.COLOR_RULES)
+        else -> section?.features ?: emptyList()
+    }
 }
 
 object Fields {
     private fun List<Field<Look>>.whenShown(test: (Look) -> Boolean) = map { it.whenShown(test) }
 
-    private fun List<Field<Look>>.under(part: Feature) = map { it.under(part) }
+    private fun List<Field<Look>>.under(part: Part) = map { it.under(part) }
 
     private val merging: (Look) -> Boolean = { it.damage.merge != Merge.OFF }
 
     private val damage: List<Field<Look>> = listOf(
         pick<Look, Show>("damageNumbers", { it.damageNumbers }, { look, value -> look.damageNumbers = value }).under(Feature.DAMAGE_NUMBERS)
     ) + (listOf(
-        pick<Look, Animation>("animation", { Animation.of(it.damage.animation) }, { look, value -> look.damage.animation = value.asset }).hinted(),
+        Field.chosen<Look>("animation", TextAnimations.choices, { it.damage.animation }, { look, value -> look.damage.animation = value }).hinted(),
         color<Look>("damageColor", { it.damage.color }, { look, value -> look.damage.color = cleanColor(value, look.damage.color) }).hinted(),
-        text<Look>("damageText", { it.damage.text }, { look, value -> look.damage.text = cleanText(value, look.damage.text, "amount", "cause") }).hinted(),
+        text<Look>("damageText", { it.damage.text }, { look, value -> look.damage.text = cleanText(value, look.damage.text) }).hinted(),
     ).under(Feature.DAMAGE_NUMBERS) + listOf(
         toggle<Look>("criticalLabel", { it.damage.criticalLabel }, { look, value -> look.damage.criticalLabel = value }).hinted()
     ).under(Feature.CRITICAL_LABEL) + listOf(
+        toggle<Look>("explain", { it.damage.explain }, { look, value -> look.damage.explain = value }).hinted()
+    ).under(Feature.EXPLAIN) + listOf(
         toggle<Look>("spread", { it.damage.spread }, { look, value -> look.damage.spread = value }).hinted(),
         decimal<Look>("spreadFrom", -180.0, 180.0, 1.0, { it.damage.spreadFrom }, { look, value -> look.damage.spreadFrom = value }).whenShown { it.damage.spread },
         decimal<Look>("spreadTo", -180.0, 180.0, 1.0, { it.damage.spreadTo }, { look, value -> look.damage.spreadTo = value }).whenShown { it.damage.spread }
@@ -77,7 +93,7 @@ object Fields {
         toggle<Look>("totalByRule", { it.damage.totalByRule }, { look, value -> look.damage.totalByRule = value }).hinted().whenShown(merging),
         color<Look>("totalColor", { it.damage.totalColor }, { look, value -> look.damage.totalColor = cleanColor(value, look.damage.totalColor) })
             .whenShown { it.damage.merge != Merge.OFF && !it.damage.totalByRule },
-        text<Look>("totalText", { it.damage.totalText }, { look, value -> look.damage.totalText = cleanText(value, look.damage.totalText, "amount") }).hinted().whenShown(merging),
+        text<Look>("totalText", { it.damage.totalText }, { look, value -> look.damage.totalText = cleanText(value, look.damage.totalText) }).hinted().whenShown(merging),
         decimal<Look>("totalAngle", -180.0, 180.0, 1.0, { it.damage.totalAngle }, { look, value -> look.damage.totalAngle = value }).hinted().whenShown(merging)
     ).under(Feature.MERGE_HITS)).whenShown { it.damageNumbers == Show.CRITY }
 
@@ -86,12 +102,12 @@ object Fields {
     ) + (listOf(
         pick<Look, Placement>("placement", { it.health.placement }, { look, value -> look.health.placement = value }).hinted().under(Feature.BAR_PLACEMENT)
     ) + listOf(
-        pick<Look, BarStyle>("barStyle", { it.health.style }, { look, value -> look.health.style = value }),
+        Field.chosen<Look>("barStyle", BarSkins.choices, { it.health.style }, { look, value -> look.health.style = value }),
         pick<Look, Orientation>("orientation", { it.health.orientation }, { look, value -> look.health.orientation = value }),
         toggle<Look>("reverse", { it.health.reverse }, { look, value -> look.health.reverse = value }).hinted(),
         whole<Look>("length", 80, 1200, { it.health.length }, { look, value -> look.health.length = value }),
         whole<Look>("thickness", 2, 100, { it.health.thickness }, { look, value -> look.health.thickness = value }),
-        whole<Look>("segments", 2, 40, { it.health.segments }, { look, value -> look.health.segments = value }).whenShown { it.health.style == BarStyle.SEGMENTED },
+        whole<Look>("segments", 2, 40, { it.health.segments }, { look, value -> look.health.segments = value }).whenShown { BarSkins.choices[it.health.style].value.segmented },
         whole<Look>("padding", 0, 32, { it.health.padding }, { look, value -> look.health.padding = value }),
         color<Look>("barColor", { it.health.color }, { look, value -> look.health.color = cleanColor(value, look.health.color) }),
         color<Look>("emptyColor", { it.health.emptyColor }, { look, value -> look.health.emptyColor = cleanColor(value, look.health.emptyColor) }),
@@ -100,7 +116,7 @@ object Fields {
         whole<Look>("visibleFor", 500, 60000, { it.health.visibleMs }, { look, value -> look.health.visibleMs = value }).hinted()
     ).under(Feature.HEALTH_BAR) + listOf(
         toggle<Look>("showText", { it.health.showText }, { look, value -> look.health.showText = value }),
-        text<Look>("healthText", { it.health.text }, { look, value -> look.health.text = cleanText(value, look.health.text, "current", "max", "percent") }).hinted()
+        text<Look>("healthText", { it.health.text }, { look, value -> look.health.text = cleanText(value, look.health.text) }).hinted()
             .whenShown { it.health.showText },
         whole<Look>("textSize", 8, 48, { it.health.textSize }, { look, value -> look.health.textSize = value }).whenShown { it.health.showText },
         color<Look>("textColor", { it.health.textColor }, { look, value -> look.health.textColor = cleanColor(value, look.health.textColor) }).whenShown { it.health.showText }
@@ -122,10 +138,12 @@ object Fields {
         whole<Look>("effectSize", 12, 64, { it.health.effectSize }, { look, value -> look.health.effectSize = value }).whenShown { it.health.showEffects }
     ).under(Feature.TARGET_EFFECTS) + listOf(
         toggle<Look>("effectTimers", { it.health.effectTimers }, { look, value -> look.health.effectTimers = value }).whenShown { it.health.showEffects }
-    ).under(Feature.EFFECT_TIMERS) + TargetInfo.ICONS.map { icon ->
-        toggle<Look>("effect$icon", { it.health.effectShown(icon) }, { look, value -> look.health.showEffect(icon, value) }).whenShown { it.health.showEffects }
-            .under(Feature.TARGET_EFFECTS)
-    }).whenShown { it.healthBar == Show.CRITY }
+    ).under(Feature.EFFECT_TIMERS)).whenShown { it.healthBar == Show.CRITY }
+
+    private fun effects(): List<Field<Look>> = EffectIcons.choices.all.map { icon ->
+        Field<Look>("effect.${icon.id}", Kind.TOGGLE, { it.health.effectShown(icon.id).toString() }, { look, value -> look.health.showEffect(icon.id, value.toBoolean()) },
+            labelKey = icon.label).whenShown { it.healthBar == Show.CRITY && it.health.showEffects }.under(Feature.TARGET_EFFECTS)
+    }
 
     val placement: List<Field<Look>> = listOf(
         whole<Look>("x", -4096, 4096, { it.health.x }, { look, value -> look.health.x = value }),
@@ -183,7 +201,7 @@ object Fields {
         val centred: (Look) -> Boolean = { of(it).center }
         val switch = toggle<Look>(if (slot == ReticleSlot.RANGED) "rangedDesign" else "meleeDesign", { of(it).enabled }, { look, value -> of(look).enabled = value }).hinted()
         val rest = listOf(
-            pick<Look, ReticleShape>("shape", { of(it).shape }, { look, value -> of(look).shape = value }),
+            Field.chosen<Look>("shape", ReticleShapes.choices, { of(it).shape }, { look, value -> of(look).shape = value }),
             color<Look>("reticleColor", { of(it).color }, { look, value -> of(look).color = cleanColor(value, of(look).color) }),
             decimal<Look>("opacity", 0.0, 1.0, 0.01, { of(it).opacity }, { look, value -> of(look).opacity = value }),
             whole<Look>("size", 4, 40, { of(it).size }, { look, value -> of(look).size = value }),
@@ -213,7 +231,7 @@ object Fields {
     private val heal: List<Field<Look>> = listOf(
         toggle<Look>("heal", { it.heal.enabled }, { look, value -> look.heal.enabled = value }).hinted(),
         color<Look>("healColor", { it.heal.color }, { look, value -> look.heal.color = cleanColor(value, look.heal.color) }).whenShown(healOn),
-        text<Look>("healText", { it.heal.text }, { look, value -> look.heal.text = cleanText(value, look.heal.text, "amount") }).hinted().whenShown(healOn),
+        text<Look>("healText", { it.heal.text }, { look, value -> look.heal.text = cleanText(value, look.heal.text) }).hinted().whenShown(healOn),
         decimal<Look>("healSmallest", 1.0, 100.0, 1.0, { it.heal.smallest }, { look, value -> look.heal.smallest = value }).hinted().whenShown(healOn),
         whole<Look>("healRange", 4, 128, { it.heal.range }, { look, value -> look.heal.range = value }).hinted().whenShown(healOn)
     ).under(Feature.HEAL_NUMBERS)
@@ -222,9 +240,10 @@ object Fields {
 
     private val zoom: List<Field<Look>> = listOf(
         toggle<Look>("zoom", { it.zoom.enabled }, { look, value -> look.zoom.enabled = value }).hinted(),
-        Field<Look>("zoomStrength", Kind.PICK, { Zooms.nearest(it.zoom.strength).toString() }, { look, value -> look.zoom.strength = value.toFloat() },
-            picks = Zooms.STRENGTHS.map { it.toString() }, pickKey = "zoomstrength", hint = true).whenShown(zoomOn),
-        whole<Look>("tapMs", 150, 800, { it.zoom.tapMs }, { look, value -> look.zoom.tapMs = value }).hinted().whenShown(zoomOn)
+        Field.listed<Look>("zoomStrength", { Zooms.STRENGTHS.map { it.toString() } }, { "server.crity.pick.zoomstrength.$it" },
+            { Zooms.nearest(it.zoom.strength).toString() }, { look, value -> look.zoom.strength = value.toFloat() }).hinted().whenShown(zoomOn),
+        toggle<Look>("zoomCrouch", { it.zoom.onCrouch }, { look, value -> look.zoom.onCrouch = value }).hinted().whenShown(zoomOn),
+        whole<Look>("tapMs", 150, 800, { it.zoom.tapMs }, { look, value -> look.zoom.tapMs = value }).hinted().whenShown { zoomOn(it) && it.zoom.onCrouch }
     ).under(Feature.ZOOM)
 
     private val aimOn: (Look) -> Boolean = { it.aim.enabled }
@@ -247,38 +266,71 @@ object Fields {
     val rule: List<Field<ColorRule>> = listOf(
         toggle<ColorRule>("ruleEnabled", { it.enabled }, { rule, value -> rule.enabled = value }),
         color<ColorRule>("ruleColor", { it.color }, { rule, value -> rule.color = cleanColor(value, rule.color) }),
-        text<ColorRule>("ruleText", { it.text }, { rule, value -> rule.text = cleanText(value, rule.text, "amount", "cause") }).hinted(),
+        text<ColorRule>("ruleText", { it.text }, { rule, value -> rule.text = cleanText(value, rule.text) }).hinted(),
         decimal<ColorRule>("ruleFromRatio", 0.0, 1.0, 0.01, { it.fromRatio }, { rule, value -> rule.fromRatio = value }).hinted(),
         text<ColorRule>("ruleFromAmount", { if (it.fromAmount == 0f) "" else it.fromAmount.toString() },
             { rule, value -> rule.fromAmount = value.toFloatOrNull()?.coerceAtLeast(0f) ?: 0f }).hinted(),
         text<ColorRule>("ruleToAmount", { if (it.toAmount == Float.MAX_VALUE) "" else it.toAmount.toString() },
             { rule, value -> rule.toAmount = value.toFloatOrNull()?.coerceAtLeast(rule.fromAmount) ?: Float.MAX_VALUE }).hinted(),
         text<ColorRule>("ruleCause", { it.cause }, { rule, value -> rule.cause = value.trim().take(128) }).hinted(),
-        text<ColorRule>("ruleWeapon", { it.weapon }, { rule, value -> rule.weapon = value.trim().take(128) }).hinted()
+        text<ColorRule>("ruleWeapon", { it.weapon }, { rule, value -> rule.weapon = value.trim().take(128) }).hinted(),
+        Field.listed<ColorRule>("ruleTag", { listOf("") + HitTags.choices.ids }, { HitTags.choices.find(it)?.label ?: ANY_TAG }, { it.tag },
+            { rule, value -> rule.tag = value }).hinted()
     )
+
+    private fun addon(addon: CrityAddon): List<Field<Look>> = listOf(Field.heading<Look>("addon.${addon.id}", addon.title)) + addon.settings.map { setting ->
+        val key = "addon.${addon.id}.${setting.key}"
+        val get: (Look) -> String = { Addons.value(it, addon, setting.key) }
+        val put: (Look, String) -> Unit = { look, value -> Addons.put(look, addon, setting.key, value) }
+        when (setting.kind) {
+            CrityAddon.Kind.TOGGLE -> Field(key, Kind.TOGGLE, get, put, labelKey = setting.label)
+            CrityAddon.Kind.NUMBER -> Field(key, Kind.NUMBER, get, put, setting.min, setting.max, setting.step, labelKey = setting.label)
+            CrityAddon.Kind.COLOR -> Field(key, Kind.COLOR, get, put, labelKey = setting.label)
+            CrityAddon.Kind.TEXT -> Field(key, Kind.TEXT, get, put, labelKey = setting.label)
+            CrityAddon.Kind.CHOICE -> Field(key, Kind.PICK, get, put, pickIds = { setting.options.map { it.first } },
+                pickLabels = { pick -> setting.options.firstOrNull { it.first == pick }?.second ?: pick }, labelKey = setting.label)
+        }
+    }.map { it.under(addon.part) }
 
     fun of(tab: Tab, slot: ReticleSlot, look: Look, free: Boolean): List<Field<Look>> {
         if (off(tab, free)) return emptyList()
         val fields = when (tab) {
             Tab.DAMAGE -> damage
-            Tab.HEALTH -> health
+            Tab.HEALTH -> health + effects()
             Tab.HIGHLIGHT -> highlight
             Tab.RETICLE -> reticleTop + design(slot.shown(look))
             Tab.HEAL -> heal
             Tab.ZOOM -> zoom
             Tab.AIM -> aim
+            Tab.ADDONS -> Addons.all.flatMap(::addon)
             Tab.RULES, Tab.STYLES, Tab.SERVER -> emptyList()
         }.filter { it.shown(look) }
         if (free) return fields
         val closed = tab.features.filter { Crity.rule(it) != Rule.PLAYERS }
-        return fields.filter { it.feature !in closed } + closed.map { if (Crity.enabled(it)) Field.locked(it) else Field.off(it) }
+        return fields.filter { it.feature !in closed }.map(::limited) + closed.map { if (Crity.enabled(it)) Field.locked(it) else Field.off(it) }
+    }
+
+    private fun limited(field: Field<Look>): Field<Look> {
+        val limits = Crity.numberLimits
+        if (field.kind != Kind.NUMBER || limits.isEmpty()) return field
+        val limit = pathOf(field)?.let(limits::get) ?: return field
+        return field.within(limit.min, limit.max)
+    }
+
+    val numberPaths: Set<String> by lazy { all.filter { it.kind == Kind.NUMBER }.mapNotNullTo(sortedSetOf(), ::pathOf) }
+
+    internal fun pathOf(field: Field<Look>): String? {
+        val look = Look()
+        val before = Look.CODEC.document(look)
+        field.set(look, (if (field.number(look) == field.min) field.max else field.min).toString())
+        return Limits.changed(before, Look.CODEC.document(look)).singleOrNull()
     }
 
     fun off(tab: Tab, free: Boolean): Boolean = !free && tab.base?.let { !Crity.enabled(it) } ?: false
 
     fun locked(tab: Tab, free: Boolean): Boolean = !free && tab.features.any { it.lockable } && tab.features.filter { it.lockable }.all { Crity.locked(it) }
 
-    fun open(feature: Feature, free: Boolean): Boolean = free || Crity.rule(feature) == Rule.PLAYERS
+    fun open(feature: Part, free: Boolean): Boolean = free || Crity.rule(feature) == Rule.PLAYERS
 
     val limits: List<Field<SharingLimits>> = listOf(
         whole<SharingLimits>("shareMost", 0, SharingLimits.MOST, { it.most }, { limits, value -> limits.most = value }).hinted(),
@@ -286,13 +338,8 @@ object Fields {
         whole<SharingLimits>("shareWait", 0, SharingLimits.LONGEST_WAIT, { it.waitSeconds }, { limits, value -> limits.waitSeconds = value }).hinted()
     )
 
-    val all: List<Field<Look>> get() = damage + health + placement + highlight + reticleTop + ReticleSlot.entries.flatMap(::design) + heal + zoom + aim
+    val all: List<Field<Look>> get() = damage + health + effects() + placement + highlight + reticleTop + ReticleSlot.entries.flatMap(::design) + heal + zoom + aim
+
+    private const val ANY_TAG = "server.crity.pick.ruletag.any"
 }
 
-enum class Animation(val asset: String) {
-    BURST("CrityCombat"), SMALL("CrityCombatSmall"), RISE("CrityCombatRise"), HUGE("CrityCombatHuge");
-
-    companion object {
-        fun of(asset: String) = entries.firstOrNull { it.asset == asset } ?: BURST
-    }
-}

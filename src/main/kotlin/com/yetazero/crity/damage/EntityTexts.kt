@@ -11,22 +11,26 @@ import com.hypixel.hytale.component.dependency.SystemDependency
 import com.hypixel.hytale.component.system.tick.TickingSystem
 import com.hypixel.hytale.protocol.CombatTextUpdate
 import com.hypixel.hytale.protocol.UIComponentsUpdate
+import com.hypixel.hytale.server.core.modules.entity.damage.Damage
 import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems
 import com.hypixel.hytale.server.core.modules.entityui.UIComponentList
 import com.hypixel.hytale.server.core.modules.entityui.UIComponentSystems
+import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import com.yetazero.crity.api.CrityEvent
+import com.yetazero.crity.api.CrityTextEvent
+import com.yetazero.crity.api.TextContext
 import com.yetazero.crity.settings.DamageLook
 import com.yetazero.crity.settings.Merge
-import com.yetazero.crity.settings.Show
 import com.yetazero.crity.watch.Module
 import com.yetazero.crity.watch.Watch
 
-class ViewerText(var template: Int?, var healthBar: Show) {
+class ViewerText(var style: TextStyle) {
     val pending = ArrayList<CombatTextUpdate>()
     var changed = true
 }
 
-class Streak(var look: DamageLook, var template: Int?, var healthBar: Show) {
+class Streak(var look: DamageLook, var style: TextStyle) {
     private var total = 0f
     var strongest: Hit? = null
         private set
@@ -72,13 +76,14 @@ class EntityTexts : Resource<EntityStore> {
         @Synchronized get() = targets.values.sumOf { it.viewers.size } + streaks.size
 
     @Synchronized
-    fun hit(target: Ref<EntityStore>, viewer: Ref<EntityStore>, template: Int?, healthBar: Show, look: DamageLook, hit: Hit, single: CombatTextUpdate?) {
-        if (look.merge == Merge.OFF) return show(target, viewer, template, healthBar, single)
-        show(target, viewer, template, healthBar, single.takeIf { look.merge == Merge.BOTH })
-        val streak = streaks.getOrPut(target to viewer) { Streak(look, template, healthBar) }
+    fun hit(target: Ref<EntityStore>, viewer: Ref<EntityStore>, style: TextStyle, look: DamageLook, hit: Hit, damage: Damage, angle: Float) {
+        val single = DamageText.label(hit, look).takeIf { look.merge != Merge.TOTAL }
+        if (single == null) show(target, viewer, style, null)
+        else say(target, viewer, style, CrityTextEvent.Kind.HIT, damage, hit.amount, hit.ratio, single, angle)
+        if (look.merge == Merge.OFF) return
+        val streak = streaks.getOrPut(target to viewer) { Streak(look, style) }
         streak.look = look
-        streak.template = template
-        streak.healthBar = healthBar
+        streak.style = style
         streak.hit(hit)?.let { total(target, viewer, streak, it) }
     }
 
@@ -93,15 +98,27 @@ class EntityTexts : Resource<EntityStore> {
 
     private fun total(target: Ref<EntityStore>, viewer: Ref<EntityStore>, streak: Streak, amount: Float) {
         val label = DamageText.total(amount, streak.strongest, streak.look)
-        show(target, viewer, streak.template, streak.healthBar, CombatTextUpdate(streak.look.totalAngle, label.text, EntityText.color(label.rgb)))
+        say(target, viewer, streak.style, CrityTextEvent.Kind.TOTAL, null, amount, streak.strongest?.ratio ?: 0f, label, streak.look.totalAngle)
     }
 
     @Synchronized
-    fun show(target: Ref<EntityStore>, viewer: Ref<EntityStore>, template: Int?, healthBar: Show, number: CombatTextUpdate?) {
-        val text = targets.getOrPut(target, ::TargetTexts).viewers.getOrPut(viewer) { ViewerText(template, healthBar) }
-        if (text.template != template || text.healthBar != healthBar) text.changed = true
-        text.template = template
-        text.healthBar = healthBar
+    fun say(target: Ref<EntityStore>, viewer: Ref<EntityStore>, style: TextStyle, kind: CrityTextEvent.Kind, damage: Damage?, amount: Float, ratio: Float,
+            label: Label, angle: Float) {
+        val filled = Placeholders.fill(label.text) { TextContext(viewer, target, kind, damage, amount, language(viewer)) }
+        val event = CrityEvent.fire { CrityTextEvent(viewer, target, kind, damage, amount, ratio, filled, label.rgb, angle) }
+        if (event?.isCancelled == true) return show(target, viewer, style, null)
+        val text = (event?.text ?: filled).take(DamageText.LONGEST)
+        show(target, viewer, style, CombatTextUpdate(event?.angle ?: angle, text, EntityText.color(event?.rgb ?: label.rgb)))
+    }
+
+    private fun language(viewer: Ref<EntityStore>): String? =
+        viewer.takeIf { it.isValid }?.let { it.store.getComponent(it, PlayerRef.getComponentType())?.language }
+
+    @Synchronized
+    fun show(target: Ref<EntityStore>, viewer: Ref<EntityStore>, style: TextStyle, number: CombatTextUpdate?) {
+        val text = targets.getOrPut(target, ::TargetTexts).viewers.getOrPut(viewer) { ViewerText(style) }
+        if (text.style != style) text.changed = true
+        text.style = style
         number?.let(text.pending::add)
     }
 
@@ -134,7 +151,7 @@ class EntityTexts : Resource<EntityStore> {
                     continue
                 }
                 if (text.changed || serverChanged || visible.newlyVisibleTo.containsKey(viewerRef)) {
-                    viewer.queueUpdate(target, UIComponentsUpdate(EntityText.components(ids, text.template, text.healthBar)))
+                    viewer.queueUpdate(target, UIComponentsUpdate(EntityText.components(ids, text.style)))
                 }
                 text.pending.forEach { viewer.queueUpdate(target, it) }
                 text.pending.clear()

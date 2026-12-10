@@ -11,7 +11,7 @@ import com.yetazero.crity.aim.WeaponProfile
 import com.yetazero.crity.damage.EntityText
 import com.yetazero.crity.damage.EntityTexts
 import com.yetazero.crity.highlight.GlowEffects
-import com.yetazero.crity.panel.Animation
+import com.yetazero.crity.damage.TextAnimations
 import com.yetazero.crity.settings.Crity
 import java.util.concurrent.CompletableFuture
 
@@ -23,7 +23,7 @@ class Report(val troubles: Map<Module, Trouble>, val missing: List<String>, val 
 
 object Health {
     private val EFFECTS = listOf(GlowEffects.ASSET)
-    private val TEXTS = Animation.entries.map { it.asset } + EntityText.GAME_TEXT
+    private val texts get() = TextAnimations.choices.ids + EntityText.GAME_TEXT
 
     fun report() = Report(Watch.troubles(), missingAssets(), EntityStore.REGISTRY.hasSystemClass(DamageSystems.EntityUIEvents::class.java))
 
@@ -43,5 +43,5 @@ object Health {
     private fun missingAssets(): List<String> =
         EFFECTS.filter { EntityEffect.getAssetMap().getIndex(it) < 0 } +
             EFFECTS.filter { ModelVFX.getAssetMap().getIndex(it) < 0 } +
-            TEXTS.filter { EntityUIComponent.getAssetMap().getIndex(it) < 0 }
+            texts.filter { EntityUIComponent.getAssetMap().getIndex(it) < 0 }
 }

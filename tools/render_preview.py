@@ -135,12 +135,23 @@ class Pose:
         return slerp(turn, other_turn, self.weight), shift + (other_shift - shift) * self.weight
 
 
+def corner(angle: int, u: int, v: int, read_w: int, read_h: int) -> tuple:
+    if angle == 90:
+        return u - read_w, v
+    if angle == 180:
+        return u - read_w, v - read_h
+    if angle == 270:
+        return u, v - read_h
+    return u, v
+
+
 def patch(sheet: np.ndarray, layout: dict | None, width: int, height: int) -> np.ndarray | None:
     if layout is None:
         return None
     angle = int(layout.get('angle', 0)) % 360
     read_w, read_h = (height, width) if angle in (90, 270) else (width, height)
     u, v = int(layout.get('offset', {}).get('x', 0)), int(layout.get('offset', {}).get('y', 0))
+    u, v = corner(angle, u, v, read_w, read_h)
     rows = np.clip(np.arange(v, v + max(read_h, 1)), 0, sheet.shape[0] - 1)
     cols = np.clip(np.arange(u, u + max(read_w, 1)), 0, sheet.shape[1] - 1)
     block = sheet[np.ix_(rows, cols)]

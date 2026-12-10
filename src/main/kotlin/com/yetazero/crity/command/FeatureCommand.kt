@@ -5,7 +5,7 @@ import com.hypixel.hytale.server.core.command.system.CommandContext
 import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes
 import com.hypixel.hytale.server.core.command.system.basecommands.CommandBase
 import com.yetazero.crity.settings.Crity
-import com.yetazero.crity.settings.Feature
+import com.yetazero.crity.settings.Parts
 import com.yetazero.crity.settings.Rule
 import java.util.Locale
 
@@ -15,7 +15,7 @@ class FeaturesCommand : CommandBase("features", "server.crity.commands.crity.fea
     }
 
     override fun executeSync(context: CommandContext) {
-        for (feature in Feature.entries) context.sendMessage(Message.translation(LISTED.getValue(Crity.rule(feature))).param("feature", feature.key))
+        for (part in Parts.entries) context.sendMessage(Message.translation(LISTED.getValue(Crity.rule(part))).param("feature", part.key))
     }
 
     private companion object {
@@ -33,10 +33,10 @@ class FeatureCommand : CommandBase("feature", "server.crity.commands.crity.featu
 
     override fun executeSync(context: CommandContext) {
         val named = name.get(context).lowercase(Locale.ROOT)
-        val features = Feature.named(named)
+        val features = Parts.named(named)
         val rule = Rule.entries.firstOrNull { it.name.equals(state.get(context), ignoreCase = true) }
         if (features == null || rule == null) {
-            context.sendMessage(Message.translation("server.crity.feature.unknown").param("names", Feature.entries.joinToString(", ") { it.key }))
+            context.sendMessage(Message.translation("server.crity.feature.unknown").param("names", Parts.entries.joinToString(", ") { it.key }))
             return
         }
         if (features.none { it.allows(rule) }) {

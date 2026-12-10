@@ -1,5 +1,56 @@
 # Changelog
 
+## 4.2.2
+
+Hytale 0.9.0-PRE1 and 0.8.0
+
+### Changed
+
+- Built against Hytale 0.9.0-pre.1. The same JAR runs on the 0.8.0 release.
+- The previews no longer carry the "Previews use your unsaved changes." line, so the side panel fits without scrolling.
+
+## 4.2.1
+
+### Added
+
+- **Zoom on a key only:** a new switch turns the double crouch off, so the zoom works only with the key bound in the
+  game's controls (*Crity zoom*). The double crouch window is hidden while it is off.
+
+## 4.2.0 — Extensions
+
+Hytale 0.8.0-PRE8
+
+### Added
+
+- **Mods can add looks:** reticle shapes, health bar styles, floating number animations, effect icons and ready-made
+  styles, listed in the panel next to Crity's own.
+- **Mods can add logic:** hit kinds for color rules (Crity's own: killing blow, hit on a player, projectile) and
+  `{placeholders}` for every text; an event before each hit can change its strength and kinds.
+- **Addons tab:** mods put their own settings into `/crity`; they are saved in the look, shared with styles and follow the
+  server rules like any part of Crity.
+- **Limits:** admins keep any number setting of every player between two values, with `/crity limit`.
+- **Tuning:** the numbers Crity works with (heal gathering, aim refresh, panel event budget, refusal color, glow strength,
+  wall slack, most effect icons) are in `Crity.json`.
+
+See [API](API.md) and [configuration](CONFIGURATION.md).
+
+## 4.1.0 — API
+
+Hytale 0.8.0-PRE8
+
+### Added
+
+- **Zoom key:** *Crity zoom* in the game's controls, not bound by default. Hold it to zoom; the double crouch still works.
+- **Why no damage:** a hit that does no damage says why above the target: creative, invulnerable, PvP off, blocked or no
+  damage. On by default; *Explain refused hits* on the damage tab turns it off.
+- **API for other mods:** events before every floating text, refused hit, health bar, highlight and reticle, and calls to
+  show texts, add effect icons, zoom, offer looks and read or change looks and server rules. See [API](API.md).
+
+### Fixed
+
+- A weapon whose item or interactions are reloaded is read again instead of keeping its old reach and hit scale.
+- The health bar, aim panel and reticle no longer re-encode the player's settings every tick when nothing changed.
+
 ## 4.0.0 — Rewrite
 
 Hytale 0.8.0-PRE7 · [Download](https://github.com/yetazero/crity/releases/tag/Crity0.8.0-PRE7)

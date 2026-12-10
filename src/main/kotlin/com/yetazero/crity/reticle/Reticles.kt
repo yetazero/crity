@@ -25,18 +25,23 @@ import com.hypixel.hytale.server.core.util.TargetUtil
 import com.yetazero.crity.aim.AimState
 import com.yetazero.crity.aim.Aiming
 import com.yetazero.crity.aim.WeaponProfile
+import com.yetazero.crity.api.CrityEvent
+import com.yetazero.crity.api.CrityReticleEvent
 import com.yetazero.crity.panel.SettingsPage
 import com.yetazero.crity.settings.OnTarget
 import com.yetazero.crity.settings.PlayerLook
 import com.yetazero.crity.settings.ReticleDesign
 import com.yetazero.crity.settings.ReticleLook
 import com.yetazero.crity.settings.document
-import java.util.function.IntPredicate
-import org.bson.BsonDocument
+import com.yetazero.crity.settings.duplicate
 import com.yetazero.crity.watch.Module
 import com.yetazero.crity.watch.Watch
+import org.bson.BsonDocument
+import java.util.function.IntPredicate
+import com.yetazero.crity.settings.Crity
 
 class ReticleHud(player: PlayerRef) : CustomUIHud(player, KEY) {
+    private var shownDesign: ReticleDesign? = null
     private var shown: BsonDocument? = null
 
     override fun build(builder: UICommandBuilder) {
@@ -44,6 +49,8 @@ class ReticleHud(player: PlayerRef) : CustomUIHud(player, KEY) {
     }
 
     fun show(next: ReticleDesign) {
+        if (next === shownDesign) return
+        shownDesign = next
         val document = ReticleDesign.CODEC.document(next)
         if (document == shown) return
         shown = document
@@ -79,8 +86,11 @@ class Reticles : EntityTickingSystem<EntityStore>() {
             val look = PlayerLook.of(buffer, ref).reticle
             val item = InventoryComponent.getItemInHand(buffer, ref)?.item
             val rangedWeapon = item != null && ranged(item)
-            val design = look.design(rangedWeapon, look.enabled && look.onTarget != OnTarget.OFF && aimed(buffer, ref, look, rangedWeapon, item))
-            val wanted = look.enabled && design.enabled && player.pageManager.customPage !is SettingsPage
+            val aimed = look.enabled && look.onTarget != OnTarget.OFF && aimed(buffer, ref, look, rangedWeapon, item)
+            val own = look.design(rangedWeapon, aimed)
+            val event = if (look.enabled) CrityEvent.fire { CrityReticleEvent(ref, aimed, rangedWeapon, ReticleDesign.CODEC.duplicate(own)) } else null
+            val design = event?.design?.also(ReticleDesign::clean) ?: own
+            val wanted = look.enabled && event?.isCancelled != true && design.enabled && player.pageManager.customPage !is SettingsPage
             val hud = player.hudManager
             if (!wanted) {
                 if (shown == null) return
@@ -105,7 +115,7 @@ class Reticles : EntityTickingSystem<EntityStore>() {
         val eye = TargetUtil.getLook(ref, buffer).position
         val at = buffer.getComponent(target, TransformComponent.getComponentType())?.position ?: return false
         val wall = TargetUtil.getTargetLocation(ref, IntPredicate(::solid), reach.toDouble(), buffer) ?: return true
-        return eye.distance(wall) + WALL_SLACK >= eye.distance(at)
+        return eye.distance(wall) + Crity.tuning.wallSlack >= eye.distance(at)
     }
 
     private fun solid(block: Int): Boolean = BlockType.getAssetMap().getAsset(block)?.material == BlockMaterial.Solid
@@ -113,9 +123,5 @@ class Reticles : EntityTickingSystem<EntityStore>() {
     private fun ranged(item: Item): Boolean {
         val root = item.interactions?.get(InteractionType.Primary)?.let { RootInteraction.getAssetMap().getAsset(it) } ?: return false
         return root.data?.rawTags?.get("Attack")?.contains("Ranged") == true
-    }
-
-    private companion object {
-        const val WALL_SLACK = 1.0
     }
 }

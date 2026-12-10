@@ -4,11 +4,11 @@ import org.bson.BsonDocument
 import java.util.Locale
 
 enum class Section {
-    DAMAGE, HEAL, HEALTH, HIGHLIGHT, RETICLE, AIM, ZOOM, STYLES;
+    DAMAGE, HEAL, HEALTH, HIGHLIGHT, RETICLE, AIM, ZOOM, ADDONS, STYLES;
 
     val key: String get() = name.lowercase(Locale.ROOT)
 
-    val features: List<Feature> get() = Feature.entries.filter { it.section == this }
+    val features: List<Part> get() = Parts.entries.filter { it.section == this }
 
     companion object {
         fun of(key: String): Section? = entries.firstOrNull { it.key == key.lowercase(Locale.ROOT) }
@@ -17,9 +17,30 @@ enum class Section {
 
 enum class Rule { PLAYERS, SERVER, OFF }
 
-enum class Feature(val section: Section, private val settings: List<String>, private val off: ((Look) -> Unit)?) {
+interface Part {
+    val key: String
+    val label: String
+    val section: Section
+    val settings: List<String>
+    val switchable: Boolean
+
+    fun restrict(look: Look)
+
+    val lockable: Boolean get() = settings.isNotEmpty()
+
+    fun allows(rule: Rule) = when (rule) {
+        Rule.PLAYERS -> true
+        Rule.SERVER -> lockable
+        Rule.OFF -> switchable
+    }
+
+    fun owns(path: String) = settings.any { path == it || path.startsWith("$it.") }
+}
+
+enum class Feature(override val section: Section, override val settings: List<String>, private val off: ((Look) -> Unit)?) : Part {
     DAMAGE_NUMBERS(Section.DAMAGE, listOf("DamageNumbers", "Damage.Animation", "Damage.Color", "Damage.Text"),
         { if (it.damageNumbers == Show.CRITY) it.damageNumbers = Show.GAME }),
+    EXPLAIN(Section.DAMAGE, listOf("Damage.Explain"), { it.damage.explain = false }),
     CRITICAL_LABEL(Section.DAMAGE, listOf("Damage.CriticalLabel"), { it.damage.criticalLabel = false }),
     DAMAGE_SPREAD(Section.DAMAGE, listOf("Damage.Spread", "Damage.SpreadFrom", "Damage.SpreadTo"), { it.damage.spread = false }),
     MERGE_HITS(Section.DAMAGE, listOf("Damage.Merge", "Damage.MergeMs", "Damage.TotalByRule", "Damage.TotalColor", "Damage.TotalText", "Damage.TotalAngle"),
@@ -55,56 +76,59 @@ enum class Feature(val section: Section, private val settings: List<String>, pri
     PRESETS(Section.STYLES, emptyList(), {}),
     SHARING(Section.STYLES, emptyList(), {});
 
-    val key: String get() = name.lowercase(Locale.ROOT).replace("_", "")
+    override val key: String get() = name.lowercase(Locale.ROOT).replace("_", "")
 
-    val lockable: Boolean get() = settings.isNotEmpty()
+    override val label: String get() = "server.crity.feature.$key"
 
-    val switchable: Boolean get() = off != null
+    override val switchable: Boolean get() = off != null
 
-    fun allows(rule: Rule) = when (rule) {
-        Rule.PLAYERS -> true
-        Rule.SERVER -> lockable
-        Rule.OFF -> switchable
-    }
-
-    fun restrict(look: Look) {
+    override fun restrict(look: Look) {
         off?.invoke(look)
     }
 
-    fun owns(path: String) = settings.any { path == it || path.startsWith("$it.") }
-
     companion object {
-        fun of(key: String): Feature? = entries.firstOrNull { it.key == key.lowercase(Locale.ROOT).replace("_", "") }
+        fun of(key: String): Feature? = Parts.normal(key).let { wanted -> entries.firstOrNull { it.key == wanted } }
+    }
+}
 
-        fun named(name: String): List<Feature>? = when {
-            name == ALL -> entries
-            name.startsWith(SECTION) -> Section.of(name.removePrefix(SECTION))?.features
-            else -> of(name)?.let(::listOf)
+object Parts {
+    const val ALL = "all"
+    const val SECTION = "section."
+
+    val entries: List<Part> get() = Feature.entries + Addons.all.map { it.part }
+
+    fun of(key: String): Part? = normal(key).let { wanted -> entries.firstOrNull { it.key == wanted } }
+
+    fun named(name: String): List<Part>? = when {
+        name == ALL -> entries
+        name.startsWith(SECTION) -> Section.of(name.removePrefix(SECTION))?.features
+        else -> of(name)?.let(::listOf)
+    }
+
+    fun normal(key: String) = key.trim().lowercase(Locale.ROOT).replace("_", "")
+
+    fun parse(list: String): Set<String> = list.split(',').map(::normal).filter { it.isNotEmpty() }.toCollection(LinkedHashSet())
+
+    fun write(keys: Set<String>): String = keys.joinToString(",")
+
+    fun lock(look: Look, server: Look, locked: Collection<Part>): Look {
+        val own = Look.CODEC.document(look)
+        lock(own, Look.CODEC.document(server), locked)
+        return Look.CODEC.read(own)
+    }
+
+    fun lock(own: BsonDocument, server: BsonDocument, locked: Collection<Part>) {
+        for (path in locked.flatMap { it.settings }) copy(server, own, path.split('.'))
+    }
+
+    private fun copy(from: BsonDocument, into: BsonDocument, path: List<String>) {
+        val name = path.first()
+        if (path.size > 1) {
+            val inner = from[name]?.takeIf { it.isDocument }?.asDocument() ?: return
+            val target = into[name]?.takeIf { it.isDocument }?.asDocument() ?: BsonDocument().also { into[name] = it }
+            return copy(inner, target, path.drop(1))
         }
-
-        const val ALL = "all"
-        const val SECTION = "section."
-
-        fun parse(list: String): Set<Feature> = list.split(',').mapNotNull { of(it.trim()) }.toSet()
-
-        fun write(features: Set<Feature>): String = features.sortedBy { it.ordinal }.joinToString(",") { it.key }
-
-        fun lock(look: Look, server: Look, locked: Set<Feature>): Look {
-            val own = Look.CODEC.document(look)
-            val set = Look.CODEC.document(server)
-            for (path in locked.flatMap { it.settings }) copy(set, own, path.split('.'))
-            return Look.CODEC.read(own)
-        }
-
-        private fun copy(from: BsonDocument, into: BsonDocument, path: List<String>) {
-            val name = path.first()
-            if (path.size > 1) {
-                val inner = from[name]?.takeIf { it.isDocument }?.asDocument() ?: return
-                val target = into[name]?.takeIf { it.isDocument }?.asDocument() ?: BsonDocument().also { into[name] = it }
-                return copy(inner, target, path.drop(1))
-            }
-            val value = from[name]
-            if (value == null) into.remove(name) else into[name] = value
-        }
+        val value = from[name]
+        if (value == null) into.remove(name) else into[name] = value
     }
 }

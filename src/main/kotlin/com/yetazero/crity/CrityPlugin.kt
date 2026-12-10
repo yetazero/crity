@@ -1,8 +1,13 @@
 package com.yetazero.crity
 
+import com.hypixel.hytale.assetstore.event.LoadedAssetsEvent
+import com.hypixel.hytale.server.core.asset.type.item.config.Item
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
+import com.hypixel.hytale.server.core.event.events.player.PlayerInputActionEvent
 import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction
 import com.hypixel.hytale.server.core.plugin.JavaPlugin
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit
 import com.hypixel.hytale.server.core.universe.PlayerRef
@@ -13,9 +18,11 @@ import com.yetazero.crity.aim.ShotTraces
 import com.yetazero.crity.aim.TraceFlights
 import com.yetazero.crity.aim.TraceHits
 import com.yetazero.crity.aim.TraceLaunches
+import com.yetazero.crity.aim.WeaponProfile
 import com.yetazero.crity.command.CrityCommand
 import com.yetazero.crity.damage.DamageNumbers
 import com.yetazero.crity.damage.EntityTexts
+import com.yetazero.crity.damage.HitRatio
 import com.yetazero.crity.damage.SendEntityTexts
 import com.yetazero.crity.heal.HealNumbers
 import com.yetazero.crity.heal.HealPending
@@ -73,7 +80,13 @@ class CrityPlugin(init: JavaPluginInit) : JavaPlugin(init) {
         entities.registerSystem(Zooms())
         entities.registerSystem(HealNumbers())
         commandRegistry.registerCommand(CrityCommand())
-        eventRegistry.registerGlobal(PlayerReadyEvent::class.java) { event -> keepOldLook(event) }
+        registerInputAction(PlayerInputActionEvent.Started::class.java, Zooms.ACTION) { Zooms.hold(it, true) }
+        registerInputAction(PlayerInputActionEvent.Completed::class.java, Zooms.ACTION) { Zooms.hold(it, false) }
+        registerInputAction(PlayerInputActionEvent.Canceled::class.java, Zooms.ACTION) { Zooms.hold(it, false) }
+        for (assets in listOf(Item::class.java, RootInteraction::class.java, Interaction::class.java)) {
+            eventRegistry.register(LoadedAssetsEvent::class.java, assets) { forgetWeapons() }
+        }
+        eventRegistry.registerGlobal(PlayerReadyEvent::class.java, ::keepOldLook)
         eventRegistry.registerGlobal(PlayerDisconnectEvent::class.java) { event ->
             Crity.sharing.forget(event.playerRef.uuid)
             ShotTraces.forget(event.playerRef.uuid)
@@ -87,6 +100,11 @@ class CrityPlugin(init: JavaPluginInit) : JavaPlugin(init) {
     override fun shutdown() {
         val registry = EntityStore.REGISTRY
         if (!registry.isShutdown && !registry.hasSystemClass(DamageSystems.EntityUIEvents::class.java)) registry.registerSystem(DamageSystems.EntityUIEvents())
+    }
+
+    private fun forgetWeapons() {
+        WeaponProfile.forget()
+        HitRatio.forget()
     }
 
     private fun keepOldLook(event: PlayerReadyEvent) {
