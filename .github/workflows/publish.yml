@@ -6,7 +6,7 @@ on:
       tag:
         description: Existing release tag to build (create a draft Release first)
         required: true
-        default: Crity0.9.0-PRE1
+        default: Crity0.9.0-PRE1.1
 
 permissions:
   contents: write
