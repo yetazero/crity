@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.2.4
+
+Hytale 0.9.0-PRE2 and 0.8.3
+
+### Changed
+
+- Built against Hytale 0.9.0-pre.2. The same JAR runs on the 0.8.3 release.
+
 ## 4.2.3
 
 Hytale 0.9.0-PRE1.1 and 0.8.1
