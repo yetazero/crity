@@ -1,0 +1,9 @@
+{
+  "Cooldown": {
+    "Id": "Crity_Check_Swap",
+    "Cooldown": 0
+  },
+  "Interactions": [
+    "Crity_Check_Gate"
+  ]
+}

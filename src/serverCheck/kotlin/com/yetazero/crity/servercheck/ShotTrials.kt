@@ -25,6 +25,7 @@ import com.hypixel.hytale.server.core.entity.UUIDComponent
 import com.hypixel.hytale.server.core.entity.entities.ProjectileComponent
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
 import com.hypixel.hytale.server.core.modules.physics.util.PhysicsMath
 import com.hypixel.hytale.server.core.modules.projectile.ProjectileModule
 import com.hypixel.hytale.server.core.modules.projectile.config.ProjectileConfig
@@ -50,6 +51,7 @@ import java.util.concurrent.TimeUnit
 
 class ServerCheckPlugin(init: JavaPluginInit) : JavaPlugin(init) {
     override fun setup() {
+        getCodecRegistry(Interaction.CODEC).register(CheckSlotInteraction.ID, CheckSlotInteraction::class.java, CheckSlotInteraction.CODEC)
         Shooter.TYPE = entityStoreRegistry.registerComponent(Shooter::class.java) { Shooter() }
         entityStoreRegistry.registerSystem(ShotTrials())
         Aimer.TYPE = entityStoreRegistry.registerComponent(Aimer::class.java) { Aimer() }
@@ -58,6 +60,7 @@ class ServerCheckPlugin(init: JavaPluginInit) : JavaPlugin(init) {
         commandRegistry.registerCommand(TrialCommand("crityaim") { it.addComponent(Aimer.TYPE, Aimer()) })
         commandRegistry.registerCommand(GuardTrials())
         commandRegistry.registerCommand(LeakTrials())
+        commandRegistry.registerCommand(WheelTrials())
     }
 }
 

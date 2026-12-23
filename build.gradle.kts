@@ -68,6 +68,11 @@ tasks.register<Jar>("serverCheckJar") {
     archiveFileName.set("CrityServerCheck.jar")
     destinationDirectory.set(layout.buildDirectory.dir("serverCheck"))
     from(serverCheck.output)
+    from("src/main/resources/Server/Item/Interactions/Crity/Crity_Wheel_Gate.json") {
+        into("Server/Item/Interactions/Crity")
+        rename { "Crity_Check_Gate.json" }
+        filter { it.replace("ChangeActiveSlot", "CrityCheckSlot") }
+    }
 }
 
 tasks.check {

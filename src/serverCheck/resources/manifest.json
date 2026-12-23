@@ -10,7 +10,7 @@
   ],
   "Website": "",
   "DisabledByDefault": false,
-  "IncludesAssetPack": false,
+  "IncludesAssetPack": true,
   "Dependencies": {
     "yetazero:Crity": "*"
   },

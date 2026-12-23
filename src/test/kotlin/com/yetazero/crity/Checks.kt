@@ -86,6 +86,8 @@ import com.yetazero.crity.settings.read
 import com.yetazero.crity.watch.Budget
 import com.yetazero.crity.watch.Module
 import com.yetazero.crity.watch.Watch
+import com.yetazero.crity.zoom.Wheel
+import com.yetazero.crity.zoom.ZoomState
 import com.yetazero.crity.zoom.Zooms
 import java.nio.file.Files
 import java.nio.file.Path
@@ -278,10 +280,18 @@ private fun zoom() {
     val look = Look().zoom
     check(Zooms.asset(look) == "Crity_Zoom_4" && Zooms.asset(look.apply { strength = 1.5f }) == "Crity_Zoom_1_5")
     check(Zooms.nearest(3.4f) == 3f && Zooms.nearest(9.5f) == 10f)
-    val keyOnly = Look().apply { zoom.onCrouch = false }
-    check(!Look.CODEC.read(Look.CODEC.document(keyOnly)).zoom.onCrouch && Look().zoom.onCrouch)
+    val crouched = Look().apply { zoom.onCrouch = true; zoom.onWheel = false; zoom.wheelAlways = true }
+    val saved = Look.CODEC.read(Look.CODEC.document(crouched)).zoom
+    check(saved.onCrouch && !saved.onWheel && saved.wheelAlways)
+    check(Look().zoom.onWheel && !Look().zoom.wheelAlways && !Look().zoom.onCrouch)
+    check(Wheel.turned(3, 2, 9) == 1 && Wheel.turned(3, 4, 9) == -1 && Wheel.turned(0, 8, 9) == 1 && Wheel.turned(8, 0, 9) == -1 && Wheel.turned(1, 5, 9) == 0)
+    val steps = Wheel.steps(Look().zoom)
+    val state = ZoomState()
+    check(steps == 5 && !state.turn(-1, steps) && state.step == 0)
+    repeat(steps + 3) { check(state.turn(1, steps)) }
+    check(state.step == steps && state.turn(-1, steps) && state.step == steps - 1)
     val slot = ReticleSlot.entries.first()
-    check(Fields.of(Tab.ZOOM, slot, keyOnly, true).none { it.key == "tapMs" } && Fields.of(Tab.ZOOM, slot, Look(), true).any { it.key == "tapMs" })
+    check(Fields.of(Tab.ZOOM, slot, Look(), true).none { it.key == "tapMs" } && Fields.of(Tab.ZOOM, slot, crouched, true).any { it.key == "tapMs" })
     for (strength in Zooms.STRENGTHS) {
         val name = Zooms.asset(Look().zoom.apply { this.strength = strength })
         check(Files.exists(RESOURCES.resolve("Server/Item/RootInteractions/Crity/$name.json"))) { name }

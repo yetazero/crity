@@ -23,6 +23,7 @@ AIM_DONE = re.compile(r'AIM_(OK|FAIL)[^\x1b\n]*')
 AIM = re.compile(r'Crity aim (?!yetazero)[^\x1b\n]*')
 GUARD_DONE = re.compile(r'GUARD_(OK|FAIL)[^\x1b\n]*')
 LEAKS_DONE = re.compile(r'LEAKS_(OK|FAIL)[^\x1b\n]*')
+WHEEL_DONE = re.compile(r'WHEEL_(OK|FAIL)[^\x1b\n]*')
 STATUS = re.compile(r'Crity status: ([^\x1b\n]*)')
 HEALTHY = '0 modules failing, 0 assets missing, game numbers replaced'
 WEAPON = re.compile(r'Crity weapon (\S+)(?: carried)?: ([^\x1b]*)')
@@ -85,6 +86,9 @@ def main(argv: list[str]) -> int:
             process.stdin.write('crityleaks\n')
             process.stdin.flush()
             wait(log, 'LEAKS_', 60, process)
+            process.stdin.write('critywheel\n')
+            process.stdin.flush()
+            wait(log, 'WHEEL_', 60, process)
             process.stdin.write('crity status\n')
             process.stdin.flush()
             wait(log, 'Crity status:', 60, process)
@@ -141,6 +145,11 @@ def main(argv: list[str]) -> int:
         print(f'SERVER_CHECK_FAIL {leaks} (see {log})')
         return 1
     print(leaks)
+    wheel = next((m.group(0) for m in map(WHEEL_DONE.search, text.splitlines()) if m), 'WHEEL_FAIL no result')
+    if not wheel.startswith('WHEEL_OK'):
+        print(f'SERVER_CHECK_FAIL {wheel} (see {log})')
+        return 1
+    print(wheel)
     status = next((m.group(1) for m in map(STATUS.search, text.splitlines()) if m), 'no report')
     if not status.startswith(HEALTHY):
         print(f'SERVER_CHECK_FAIL status: {status} (see {log})')

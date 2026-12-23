@@ -43,6 +43,8 @@ import com.yetazero.crity.settings.Crity
 import com.yetazero.crity.settings.OldSettings
 import com.yetazero.crity.settings.PlayerLook
 import com.yetazero.crity.settings.ServerLooks
+import com.yetazero.crity.zoom.Wheel
+import com.yetazero.crity.zoom.WheelInteraction
 import com.yetazero.crity.zoom.ZoomState
 import com.yetazero.crity.zoom.Zooms
 
@@ -80,6 +82,7 @@ class CrityPlugin(init: JavaPluginInit) : JavaPlugin(init) {
         entities.registerSystem(Zooms())
         entities.registerSystem(HealNumbers())
         commandRegistry.registerCommand(CrityCommand())
+        getCodecRegistry(Interaction.CODEC).register(WheelInteraction.ID, WheelInteraction::class.java, WheelInteraction.CODEC)
         registerInputAction(PlayerInputActionEvent.Started::class.java, Zooms.ACTION) { Zooms.hold(it, true) }
         registerInputAction(PlayerInputActionEvent.Completed::class.java, Zooms.ACTION) { Zooms.hold(it, false) }
         registerInputAction(PlayerInputActionEvent.Canceled::class.java, Zooms.ACTION) { Zooms.hold(it, false) }
@@ -94,12 +97,15 @@ class CrityPlugin(init: JavaPluginInit) : JavaPlugin(init) {
     }
 
     override fun start() {
+        Wheel.attach()
         Crity.save()
     }
 
     override fun shutdown() {
         val registry = EntityStore.REGISTRY
-        if (!registry.isShutdown && !registry.hasSystemClass(DamageSystems.EntityUIEvents::class.java)) registry.registerSystem(DamageSystems.EntityUIEvents())
+        if (registry.isShutdown) return
+        Wheel.detach()
+        if (!registry.hasSystemClass(DamageSystems.EntityUIEvents::class.java)) registry.registerSystem(DamageSystems.EntityUIEvents())
     }
 
     private fun forgetWeapons() {

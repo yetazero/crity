@@ -46,7 +46,8 @@ a random projectile size are left out. It passes with `AIM_OK`.
 `crityguard` sends the admin commands as a player without permissions (nothing may change), then as an admin (they
 must work), and checks that a locked part shows the server look: `GUARD_OK`. `crityleaks` spawns 200 pairs of
 creatures, lights glows and shows numbers on them, removes them and checks that Crity lets go of everything:
-`LEAKS_OK`. Last, `crity status` must report no failing module and no missing asset: `STATUS_OK`.
+`LEAKS_OK`. `critywheel` turns the mouse wheel for a creature with and without the zoom: the wheel must zoom, and
+everything else must change the hotbar slot: `WHEEL_OK`. Last, `crity status` must report no failing module and no missing asset: `STATUS_OK`.
 
 ## Project layout
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 SERVER = Path(__file__).resolve().parents[1] / 'src/main/resources/Server/Item'
 STRENGTHS = (1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
-LONGEST_SECONDS = 30
+LONGEST_SECONDS = 600
 LERP = 0.15
 
 

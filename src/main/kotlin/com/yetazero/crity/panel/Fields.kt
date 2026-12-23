@@ -242,6 +242,8 @@ object Fields {
         toggle<Look>("zoom", { it.zoom.enabled }, { look, value -> look.zoom.enabled = value }).hinted(),
         Field.listed<Look>("zoomStrength", { Zooms.STRENGTHS.map { it.toString() } }, { "server.crity.pick.zoomstrength.$it" },
             { Zooms.nearest(it.zoom.strength).toString() }, { look, value -> look.zoom.strength = value.toFloat() }).hinted().whenShown(zoomOn),
+        toggle<Look>("zoomWheel", { it.zoom.onWheel }, { look, value -> look.zoom.onWheel = value }).hinted().whenShown(zoomOn),
+        toggle<Look>("zoomWheelAlways", { it.zoom.wheelAlways }, { look, value -> look.zoom.wheelAlways = value }).hinted().whenShown { zoomOn(it) && it.zoom.onWheel },
         toggle<Look>("zoomCrouch", { it.zoom.onCrouch }, { look, value -> look.zoom.onCrouch = value }).hinted().whenShown(zoomOn),
         whole<Look>("tapMs", 150, 800, { it.zoom.tapMs }, { look, value -> look.zoom.tapMs = value }).hinted().whenShown { zoomOn(it) && it.zoom.onCrouch }
     ).under(Feature.ZOOM)

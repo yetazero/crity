@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.3.0
+
+Hytale 0.9.0-PRE2 and 0.8.3
+
+### Added
+
+- **Zoom with the mouse wheel:** crouch and turn the wheel to zoom in, step by step up to your zoom strength. While
+  zoomed in, the wheel works standing too; turn it all the way back and it changes hotbar slots again. On by default.
+  With a block in hand the wheel stays the game's own.
+- **Wheel without crouching:** a switch that lets the wheel always zoom first. Off by default, because the game sends
+  the wheel and the number key of the next slot as the same action.
+
+### Changed
+
+- Zoom on a double crouch is now off by default, for saved looks too. Switch it back on in the Zoom tab.
+
 ## 4.2.4
 
 Hytale 0.9.0-PRE2 and 0.8.3

@@ -14,7 +14,7 @@ Every player picks their own look in a settings panel, in any of the game's eigh
 - **Reticles:** separate melee and ranged designs, 16 shapes, a center mark, outlines, rotation and proportions; lights up or changes when aimed at a target.
 - **Aim panel:** for bows and other ranged weapons, the distance, charge, the angle that hits and which way to turn, from the game's own projectile physics; works for lobbed shots too, and a dotted arc of the shot in the world with the explosion reach of bombs.
 - **Server rules:** for each of some thirty parts, admins choose who decides it: the players, the server look, or nobody as it is off, on a Server page only they see or by command; the same page edits the server look.
-- **Zoom:** crouch twice quickly and hold to zoom in smoothly, like a spyglass; let go to come back. Or bind *Crity zoom* to a key in the game's controls.
+- **Zoom:** crouch and turn the mouse wheel to zoom in smoothly, like a spyglass; turn it back to zoom out. Or bind *Crity zoom* to a key in the game's controls, or switch on the double crouch. The wheel can also zoom without crouching.
 - **Why no damage:** a hit that does nothing says why above the target: creative, invulnerable, PvP off or blocked.
 - **Heal numbers:** "+N" above every player and creature that heals.
 - **Settings panel:** in the style of the game's own menus, with an animated target that shows your numbers, bar and glow.

@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.ComponentType
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem
+import com.hypixel.hytale.protocol.InteractionState
 import com.hypixel.hytale.protocol.InteractionType
 import com.hypixel.hytale.server.core.entity.InteractionChain
 import com.hypixel.hytale.server.core.entity.InteractionContext
@@ -23,7 +24,7 @@ import com.yetazero.crity.watch.Module
 import com.yetazero.crity.watch.Watch
 import kotlin.math.abs
 
-enum class ZoomCause { CROUCH, KEY, MOD }
+enum class ZoomCause { CROUCH, KEY, MOD, WHEEL }
 
 class ZoomState : Component<EntityStore> {
     var crouching = false
@@ -33,6 +34,15 @@ class ZoomState : Component<EntityStore> {
     var chain: InteractionChain? = null
     var cause: ZoomCause? = null
     var strength = 0f
+    var step = 0
+    var startedMs = 0L
+
+    fun turn(turned: Int, steps: Int): Boolean {
+        val next = (step + turned).coerceAtLeast(0)
+        if (next == step) return false
+        step = next.coerceAtMost(steps)
+        return true
+    }
 
     override fun clone(): Component<EntityStore> = ZoomState().also {
         it.crouching = crouching
@@ -42,6 +52,8 @@ class ZoomState : Component<EntityStore> {
         it.chain = chain
         it.cause = cause
         it.strength = strength
+        it.step = step
+        it.startedMs = startedMs
     }
 
     companion object {
@@ -69,6 +81,9 @@ class Zooms : EntityTickingSystem<EntityStore>() {
             val tapped = look.onCrouch && crouching && !state.crouching && now - state.lastPressMs <= look.tapMs
             if (crouching && !state.crouching) state.lastPressMs = now
             state.crouching = crouching
+            val wheel = free && look.enabled && look.onWheel
+            state.step = if (wheel) state.step.coerceAtMost(Wheel.steps(look)) else 0
+            Wheel.give(buffer, ref, wheel && (state.step > 0 || look.wheelAlways || crouching && !Wheel.holdsBlock(buffer, ref)))
             val forced = state.forced
             val wanted = when {
                 !free -> null
@@ -76,10 +91,12 @@ class Zooms : EntityTickingSystem<EntityStore>() {
                 !look.enabled -> null
                 state.keyHeld -> ZoomCause.KEY
                 look.onCrouch && state.cause == ZoomCause.CROUCH && crouching || tapped -> ZoomCause.CROUCH
+                state.step > 0 -> ZoomCause.WHEEL
                 else -> null
             }
-            val strength = nearest(forced ?: look.strength)
-            if (wanted == state.cause && (wanted == null || strength == state.strength)) return
+            val strength = if (wanted == ZoomCause.WHEEL) STRENGTHS[state.step - 1] else nearest(forced ?: look.strength)
+            val ended = wanted == ZoomCause.WHEEL && state.chain?.serverState != InteractionState.NotFinished && now - state.startedMs > RENEW_MS
+            if (wanted == state.cause && !ended && (wanted == null || strength == state.strength)) return
             state.chain?.let(manager::cancelChains)
             state.chain = null
             state.cause = null
@@ -88,11 +105,13 @@ class Zooms : EntityTickingSystem<EntityStore>() {
             state.chain = manager.initChain(InteractionType.EntityStatEffect, context, root, true).also(manager::queueExecuteChain)
             state.cause = wanted
             state.strength = strength
+            state.startedMs = now
         }
     }
 
     companion object {
         const val ACTION = "Crity_Zoom"
+        private const val RENEW_MS = 1000L
 
         fun hold(event: PlayerInputActionEvent, held: Boolean) {
             val ref = event.playerRef

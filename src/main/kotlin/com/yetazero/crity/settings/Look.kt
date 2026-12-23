@@ -504,7 +504,9 @@ class AimLook {
 class ZoomLook {
     var enabled = true
     var strength = 4f
-    var onCrouch = true
+    var onWheel = true
+    var wheelAlways = false
+    var onCrouch = false
     var tapMs = 350
 
     fun clean() {
@@ -516,7 +518,9 @@ class ZoomLook {
         val CODEC: BuilderCodec<ZoomLook> = codec(ZoomLook::class.java, ::ZoomLook) {
             field("Enabled", Codec.BOOLEAN, ZoomLook::enabled)
             field("Strength", Codec.FLOAT, ZoomLook::strength)
-            field("OnCrouch", Codec.BOOLEAN, ZoomLook::onCrouch)
+            field("OnWheel", Codec.BOOLEAN, ZoomLook::onWheel)
+            field("WheelAlways", Codec.BOOLEAN, ZoomLook::wheelAlways)
+            field("OnDoubleCrouch", Codec.BOOLEAN, ZoomLook::onCrouch)
             field("TapMs", Codec.INTEGER, ZoomLook::tapMs)
         }
     }

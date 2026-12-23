@@ -1,6 +1,6 @@
 {
   "Type": "Simple",
-  "RunTime": 30,
+  "RunTime": 600,
   "Effects": {
     "Zoom": {
       "MagnificationMultiplier": 1.5,

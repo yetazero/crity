@@ -1,0 +1,15 @@
+{
+  "Type": "EffectCondition",
+  "EntityEffectIds": [
+    "Crity_Wheel"
+  ],
+  "Next": {
+    "Type": "CrityWheel",
+    "Failed": {
+      "Type": "ChangeActiveSlot"
+    }
+  },
+  "Failed": {
+    "Type": "ChangeActiveSlot"
+  }
+}
